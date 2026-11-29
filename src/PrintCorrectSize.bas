@@ -912,44 +912,75 @@ Private Function IsSanePage(ByVal wMM As Double, ByVal hMM As Double) As Boolean
     IsSanePage = True
 End Function
 
-Private Function MasterUnitsToMM(ByVal m As ModelReference, ByVal masterUnits As Double) As Double
-    Dim mu As MeasurementUnit
-
-    mu = m.MasterUnit
+Private Function UnitFactorToMM(ByRef mu As MeasurementUnit) As Double
     If mu.UnitsPerBaseNumerator = 0# Then
-        MasterUnitsToMM = 0#
-        Exit Function
+        UnitFactorToMM = 0#
+    Else
+        UnitFactorToMM = mu.UnitsPerBaseDenominator / _
+                         mu.UnitsPerBaseNumerator * 1000#
     End If
-
-    MasterUnitsToMM = masterUnits * mu.UnitsPerBaseDenominator / _
-                      mu.UnitsPerBaseNumerator * 1000#
 End Function
+
+Private Function MasterUnitsToMM(ByVal m As ModelReference, ByVal masterUnits As Double) As Double
+    MasterUnitsToMM = masterUnits * UnitFactorToMM(m.MasterUnit)
+End Function
+
+Private Sub BBoxSizeAtScaleMM(ByVal m As ModelReference, ByRef b As BBox, _
+                              ByVal scaleToMaster As Double, _
+                              ByRef wMM As Double, ByRef hMM As Double)
+    wMM = MasterUnitsToMM(m, (b.MaxX - b.MinX) * scaleToMaster)
+    hMM = MasterUnitsToMM(m, (b.MaxY - b.MinY) * scaleToMaster)
+End Sub
 
 ' Element.Range w V8i bywa podawany w jednostkach master, a w czesci
 ' wersji w UOR. Wybieramy interpretacje, ktora daje sensowny rozmiar strony.
 Private Function BBoxScaleToMaster(ByVal m As ModelReference, ByRef b As BBox) As Double
-    Dim wRaw As Double
-    Dim hRaw As Double
+    Dim masterFactor As Double
+    Dim storageFactor As Double
+    Dim scaleToMaster As Double
     Dim wMM As Double
     Dim hMM As Double
-    Dim uorScale As Double
 
     BBoxScaleToMaster = 1#
     If Not b.Valid Then Exit Function
-    If m.UORsPerMasterUnit <= 0# Then Exit Function
 
-    wRaw = b.MaxX - b.MinX
-    hRaw = b.MaxY - b.MinY
+    masterFactor = UnitFactorToMM(m.MasterUnit)
+    If masterFactor = 0# Then Exit Function
 
-    wMM = MasterUnitsToMM(m, wRaw)
-    hMM = MasterUnitsToMM(m, hRaw)
+    ' 1. Range jest juz w jednostkach master.
+    BBoxSizeAtScaleMM m, b, 1#, wMM, hMM
     If IsSanePage(wMM, hMM) Then Exit Function
 
-    uorScale = 1# / m.UORsPerMasterUnit
-    wMM = MasterUnitsToMM(m, wRaw * uorScale)
-    hMM = MasterUnitsToMM(m, hRaw * uorScale)
-    If IsSanePage(wMM, hMM) Then
-        BBoxScaleToMaster = uorScale
+    ' 2. Range jest w UOR, a UORsPerMasterUnit jest poprawne.
+    If m.UORsPerMasterUnit > 1# Then
+        scaleToMaster = 1# / m.UORsPerMasterUnit
+        BBoxSizeAtScaleMM m, b, scaleToMaster, wMM, hMM
+        If IsSanePage(wMM, hMM) Then
+            BBoxScaleToMaster = scaleToMaster
+            Exit Function
+        End If
+    End If
+
+    ' 3. Range jest w UOR, ale UORsPerMasterUnit jest bledne lub rowne 1.
+    '    Wtedy przeliczamy przez jednostke przechowywania (storage unit).
+    storageFactor = UnitFactorToMM(m.StorageUnit)
+    If m.UORsPerStorageUnit > 1# And storageFactor > 0# Then
+        scaleToMaster = (1# / m.UORsPerStorageUnit) * _
+                        (storageFactor / masterFactor)
+        BBoxSizeAtScaleMM m, b, scaleToMaster, wMM, hMM
+        If IsSanePage(wMM, hMM) Then
+            BBoxScaleToMaster = scaleToMaster
+            Exit Function
+        End If
+    End If
+
+    ' 4. Range jest w jednostkach storage.
+    If storageFactor > 0# Then
+        scaleToMaster = storageFactor / masterFactor
+        BBoxSizeAtScaleMM m, b, scaleToMaster, wMM, hMM
+        If IsSanePage(wMM, hMM) Then
+            BBoxScaleToMaster = scaleToMaster
+        End If
     End If
 End Function
 
@@ -958,8 +989,7 @@ Private Sub BBoxSizeMM(ByVal m As ModelReference, ByRef b As BBox, _
     Dim scaleToMaster As Double
 
     scaleToMaster = BBoxScaleToMaster(m, b)
-    wMM = MasterUnitsToMM(m, (b.MaxX - b.MinX) * scaleToMaster)
-    hMM = MasterUnitsToMM(m, (b.MaxY - b.MinY) * scaleToMaster)
+    BBoxSizeAtScaleMM m, b, scaleToMaster, wMM, hMM
 End Sub
 
 Private Sub SetPageSizeFromBBox(ByRef pi As PageInfo, ByVal m As ModelReference, _
@@ -1167,6 +1197,8 @@ Private Function BuildModelSummary(ByVal m As ModelReference, ByRef pageCount As
     Dim frameCount As Long
     Dim pi As PageInfo
     Dim i As Long
+    Dim validPages As Long
+    Dim unitsLine As String
     Dim s As String
 
     s = m.Name & ":" & vbCrLf
@@ -1174,13 +1206,31 @@ Private Function BuildModelSummary(ByVal m As ModelReference, ByRef pageCount As
     If CollectFrames(m, frames, boxes, frameCount) Then
         For i = 0 To frameCount - 1
             GetFramePageInfo m, boxes(i), pi
-            If pi.Valid Then pageCount = pageCount + 1
+            If pi.Valid Then
+                pageCount = pageCount + 1
+                validPages = validPages + 1
+            End If
             s = s & "  " & Format$(i + 1, "00") & ". " & DescribePage(pi) & vbCrLf
         Next i
     Else
         GetPageInfo m, pi
-        If pi.Valid Then pageCount = pageCount + 1
+        If pi.Valid Then
+            pageCount = pageCount + 1
+            validPages = validPages + 1
+        End If
         s = s & "  01. " & DescribePage(pi) & vbCrLf
+    End If
+
+    ' Diagnostyka: przy braku poprawnych stron pokaz jednostki modelu.
+    If validPages = 0 Then
+        On Error Resume Next
+        unitsLine = "  jednostki: MU=" & m.MasterUnit.Label & _
+                    ", UOR/MU=" & Format$(m.UORsPerMasterUnit, "0") & _
+                    ", UOR/SU=" & Format$(m.UORsPerStorageUnit, "0")
+        On Error GoTo 0
+        Err.Clear
+        If Len(unitsLine) = 0 Then unitsLine = "  jednostki: brak danych"
+        s = s & unitsLine & vbCrLf
     End If
 
     BuildModelSummary = s
