@@ -140,6 +140,22 @@ Jeśli dostajesz za dużo albo za mało PDF-ów:
 Jeśli ramka jest narysowana liniami, a nie zamkniętym kształtem lub komórką,
 makro nie rozdzieli jej na osobne ramki — zrobi jedną stronę na model.
 
+## W podglądzie wszystkie ramki są `POMINIETY`
+
+Komunikat `POMINIETY` nie zawsze oznacza brak elementów. Makro mogło znaleźć
+ramki, ale wyliczony rozmiar wypadł poza zakres `MIN_PAGE_MM`–`MAX_PAGE_MM`.
+Najnowsza wersja pokazuje wtedy zmierzony rozmiar, np.
+`POMINIETY (0.6 x 0.8 mm, poza zakresem 40-10000 mm)`.
+
+Taka wartość oznacza błąd jednostek, nie brak geometrii. Najnowsza wersja
+rozpoznaje, czy `Element.Range` jest w jednostkach master, czy w UOR, i wybiera
+interpretację dającą sensowny rozmiar strony. Jeśli nadal widzisz `POMINIETY`:
+
+- upewnij się, że importujesz najnowszy `src/PrintCorrectSize.bas`;
+- sprawdź w **Design File Settings > Working Units**, czy model ma poprawne
+  jednostki;
+- wyślij zrzut podglądu z widocznym zmierzonym rozmiarem.
+
 ## Zły rozmiar strony
 
 Najpierw uruchom `Preview`. Źródło jest pokazane w nawiasach:
@@ -171,7 +187,7 @@ na levelu.
 Jeśli ramka jest w referencji, a nie w aktywnym modelu, skan jej nie widzi.
 Umieść ramkę w modelu głównym albo zaznacz elementy strony ręcznie. Model
 zawierający wyłącznie referencje i brak geometrii lokalnej zostanie pominięty
-jako „brak geometrii”.
+jako `POMINIETY`.
 
 ## Dopasowanie A4/A3
 

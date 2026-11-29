@@ -257,7 +257,7 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
 - Ramka w referencji nie jest widziana przez skan aktywnego modelu. Umieść
   ramkę w modelu głównym albo zaznacz elementy strony ręcznie.
 - Model zawierający wyłącznie referencje i brak geometrii lokalnej zostanie
-  pominięty jako „brak geometrii”.
+  pominięty jako `POMINIETY`.
 
 ## Testowanie
 

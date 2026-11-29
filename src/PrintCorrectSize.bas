@@ -580,12 +580,8 @@ Private Sub GetPageInfo(ByVal m As ModelReference, ByRef pi As PageInfo)
         Err.Clear
         b = BBoxFromBorderLevels(m)
         If Err.Number = 0 And b.Valid Then
-            SetPageSize pi, UORsToMM(m, b.MaxX - b.MinX), _
-                        UORsToMM(m, b.MaxY - b.MinY), "LEVEL RAMKI"
-            If pi.Valid Then
-                pi.Box = b
-                Exit Sub
-            End If
+            SetPageSizeFromBBox pi, m, b, "LEVEL RAMKI"
+            If pi.Valid Then Exit Sub
         End If
         On Error GoTo 0
         Err.Clear
@@ -598,12 +594,8 @@ Private Sub GetPageInfo(ByVal m As ModelReference, ByRef pi As PageInfo)
         If m.AnyElementsSelected Then
             b = BBoxFromEnumerator(m.GetSelectedElements)
             If b.Valid Then
-                SetPageSize pi, UORsToMM(m, b.MaxX - b.MinX), _
-                            UORsToMM(m, b.MaxY - b.MinY), "ZAZNACZENIE"
-                If pi.Valid Then
-                    pi.Box = b
-                    Exit Sub
-                End If
+                SetPageSizeFromBBox pi, m, b, "ZAZNACZENIE"
+                If pi.Valid Then Exit Sub
             End If
         End If
         On Error GoTo 0
@@ -615,12 +607,8 @@ Private Sub GetPageInfo(ByVal m As ModelReference, ByRef pi As PageInfo)
     Err.Clear
     b = BBoxFromLargestClosedElement(m)
     If Err.Number = 0 And b.Valid Then
-        SetPageSize pi, UORsToMM(m, b.MaxX - b.MinX), _
-                    UORsToMM(m, b.MaxY - b.MinY), "ZAMKNIETY ELEMENT"
-        If pi.Valid Then
-            pi.Box = b
-            Exit Sub
-        End If
+        SetPageSizeFromBBox pi, m, b, "ZAMKNIETY ELEMENT"
+        If pi.Valid Then Exit Sub
     End If
     On Error GoTo 0
     Err.Clear
@@ -630,11 +618,7 @@ Private Sub GetPageInfo(ByVal m As ModelReference, ByRef pi As PageInfo)
     Err.Clear
     b = BBoxFromAllElements(m)
     If Err.Number = 0 And b.Valid Then
-        SetPageSize pi, UORsToMM(m, b.MaxX - b.MinX), _
-                    UORsToMM(m, b.MaxY - b.MinY), "GRANICE"
-        If pi.Valid Then
-            pi.Box = b
-        End If
+        SetPageSizeFromBBox pi, m, b, "GRANICE"
     End If
     On Error GoTo 0
     Err.Clear
@@ -928,6 +912,66 @@ Private Function IsSanePage(ByVal wMM As Double, ByVal hMM As Double) As Boolean
     IsSanePage = True
 End Function
 
+Private Function MasterUnitsToMM(ByVal m As ModelReference, ByVal masterUnits As Double) As Double
+    Dim mu As MeasurementUnit
+
+    mu = m.MasterUnit
+    If mu.UnitsPerBaseNumerator = 0# Then
+        MasterUnitsToMM = 0#
+        Exit Function
+    End If
+
+    MasterUnitsToMM = masterUnits * mu.UnitsPerBaseDenominator / _
+                      mu.UnitsPerBaseNumerator * 1000#
+End Function
+
+' Element.Range w V8i bywa podawany w jednostkach master, a w czesci
+' wersji w UOR. Wybieramy interpretacje, ktora daje sensowny rozmiar strony.
+Private Function BBoxScaleToMaster(ByVal m As ModelReference, ByRef b As BBox) As Double
+    Dim wRaw As Double
+    Dim hRaw As Double
+    Dim wMM As Double
+    Dim hMM As Double
+    Dim uorScale As Double
+
+    BBoxScaleToMaster = 1#
+    If Not b.Valid Then Exit Function
+    If m.UORsPerMasterUnit <= 0# Then Exit Function
+
+    wRaw = b.MaxX - b.MinX
+    hRaw = b.MaxY - b.MinY
+
+    wMM = MasterUnitsToMM(m, wRaw)
+    hMM = MasterUnitsToMM(m, hRaw)
+    If IsSanePage(wMM, hMM) Then Exit Function
+
+    uorScale = 1# / m.UORsPerMasterUnit
+    wMM = MasterUnitsToMM(m, wRaw * uorScale)
+    hMM = MasterUnitsToMM(m, hRaw * uorScale)
+    If IsSanePage(wMM, hMM) Then
+        BBoxScaleToMaster = uorScale
+    End If
+End Function
+
+Private Sub BBoxSizeMM(ByVal m As ModelReference, ByRef b As BBox, _
+                       ByRef wMM As Double, ByRef hMM As Double)
+    Dim scaleToMaster As Double
+
+    scaleToMaster = BBoxScaleToMaster(m, b)
+    wMM = MasterUnitsToMM(m, (b.MaxX - b.MinX) * scaleToMaster)
+    hMM = MasterUnitsToMM(m, (b.MaxY - b.MinY) * scaleToMaster)
+End Sub
+
+Private Sub SetPageSizeFromBBox(ByRef pi As PageInfo, ByVal m As ModelReference, _
+                                ByRef b As BBox, ByVal source As String)
+    Dim wMM As Double
+    Dim hMM As Double
+
+    BBoxSizeMM m, b, wMM, hMM
+    SetPageSize pi, wMM, hMM, source
+    pi.Box = b
+End Sub
+
 Private Sub SetPageSize(ByRef pi As PageInfo, ByVal wMM As Double, ByVal hMM As Double, _
                         ByVal source As String)
     Dim stdW As Double
@@ -1093,7 +1137,12 @@ Private Function DescribePage(ByRef pi As PageInfo) As String
     Dim s As String
 
     If Not pi.Valid Then
-        DescribePage = "POMINIETY (brak geometrii)"
+        DescribePage = "POMINIETY (" & _
+                       Format$(pi.MeasuredWidthMM, "0.0") & " x " & _
+                       Format$(pi.MeasuredHeightMM, "0.0") & _
+                       " mm, poza zakresem " & _
+                       Format$(MIN_PAGE_MM, "0") & "-" & _
+                       Format$(MAX_PAGE_MM, "0") & " mm)"
         Exit Function
     End If
 
@@ -1109,8 +1158,7 @@ Private Function DescribePage(ByRef pi As PageInfo) As String
 End Function
 
 Private Sub GetFramePageInfo(ByVal m As ModelReference, ByRef b As BBox, ByRef pi As PageInfo)
-    SetPageSize pi, UORsToMM(m, b.MaxX - b.MinX), UORsToMM(m, b.MaxY - b.MinY), "LEVEL RAMKI"
-    pi.Box = b
+    SetPageSizeFromBBox pi, m, b, "LEVEL RAMKI"
 End Sub
 
 Private Function BuildModelSummary(ByVal m As ModelReference, ByRef pageCount As Long) As String
@@ -1352,7 +1400,18 @@ Private Function DefineFenceForFrame(ByVal m As ModelReference, ByVal frameEl As
     fence.Undefine
     Err.Clear
 
-    Set v = ActiveDesignFile.Views(1)
+    ' Najpierw widok, w ktorym uzytkownik ostatnio pracowal. Niektore
+    ' wersje V8i nie pozwalaja zdefiniowac fence'a z zamknietego widoku.
+    Set v = Nothing
+    Set v = CommandState.LastView
+    If v Is Nothing Then Set v = ActiveDesignFile.Views(1)
+    If v Is Nothing Then
+        Err.Clear
+        On Error GoTo 0
+        DefineFenceForFrame = DefineFenceForPage(m, b)
+        Exit Function
+    End If
+
     fence.DefineFromElement v, frameEl
     If Err.Number = 0 Then
         DefineFenceForFrame = True
@@ -1445,9 +1504,8 @@ Private Function DefineFenceForPage(ByVal m As ModelReference, ByRef b As BBox) 
 
     DefineFenceForPage = False
     If Not b.Valid Then Exit Function
-    If m.UORsPerMasterUnit = 0# Then Exit Function
 
-    scaleToMaster = 1# / m.UORsPerMasterUnit
+    scaleToMaster = BBoxScaleToMaster(m, b)
 
     pts(0).X = b.MinX * scaleToMaster
     pts(0).Y = b.MinY * scaleToMaster
