@@ -88,6 +88,9 @@ Pełna instrukcja, w tym alternatywne ścieżki i uruchamianie przez key-in:
 
 ## Uruchomienie
 
+> Przed pierwszym użyciem uruchom `SelfTest` (patrz [Testowanie](#testowanie)).
+> To szybki test logiki, który nie wymaga DGN ani sterownika.
+
 1. Otwórz plik DGN do wydruku.
 2. Zapisz plik.
 3. Najpierw uruchom podgląd:
@@ -258,19 +261,84 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
 
 ## Testowanie
 
-Najpierw uruchom wbudowany test logiki (nie wymaga otwartego DGN i nie
-drukuje niczego):
+### 1. SelfTest — szybki test logiki
+
+Uruchom wbudowany test. Nie wymaga otwartego DGN, sterownika ani PDF Creatora
+i niczego nie drukuje:
 
 ```text
 vba run [PrintCorrectSize]PrintCorrectSize.SelfTest
 ```
 
-Powinno pojawić się `SelfTest OK`. Test sprawdza zaokrąglanie A4/A3,
-nierozpoznawanie A2/B1, nazwy plików, polskie znaki i wykrywanie leveli
-`RAMKA` / `_RAMKA`.
+Jeśli moduł w Project Explorer nazywa się `PrintCorrectSize1`, użyj:
 
-Przed użyciem na produkcyjnych rysunkach przejdź też przez
-[`docs/TEST_CHECKLIST.md`](docs/TEST_CHECKLIST.md).
+```text
+vba run [PrintCorrectSize]PrintCorrectSize1.SelfTest
+```
+
+Oczekiwany komunikat:
+
+```text
+SelfTest OK.
+
+Sprawdzone testy: 13/13
+```
+
+Test obejmuje 13 sprawdzeń:
+
+- 6 przypadków zaokrąglania A4/A3, w tym A4 poziomo, A3, zbyt daleko od A4,
+  A2 i B1 bez zaokrąglania,
+- formatowanie liczby do key-inu `PRINT XFORM` / `PRINT YFORM`,
+- dopasowanie leveli `M_RAMKA` i ` _RAMKA`,
+- nazwy plików: znaki niedozwolone, same spacje, nazwa zastrzeżona `CON`
+  i polskie znaki diakrytyczne.
+
+SelfTest **nie sprawdza** skanowania DGN, wykrywania ramek, fence'a,
+sterownika `printer.plt`, key-inów `PRINT` ani tego, czy PDF powstał
+w dobrym rozmiarze. To trzeba potwierdzić na kopii rysunku.
+
+### 2. Test na kopii DGN
+
+1. Otwórz **kopię** pliku DGN i zapisz ją.
+2. Przejdź do modelu z ramkami, który chcesz wydrukować.
+3. Uruchom podgląd aktywnego modelu:
+
+   ```text
+   vba run [PrintCorrectSize]PrintCorrectSize.Preview
+   ```
+
+   Dla modułu `PrintCorrectSize1` użyj
+   `[PrintCorrectSize]PrintCorrectSize1.Preview`.
+
+4. Sprawdź, czy każda ramka ma osobną pozycję, a na końcu jest
+   `Liczba PDF-ow: <liczba ramek>`. Cztery ramki powinny dać cztery pozycje.
+5. Uruchom druk aktywnego modelu:
+
+   ```text
+   vba run [PrintCorrectSize]PrintCorrectSize.Main
+   ```
+
+6. Potwierdź listę i sprawdź folder `PDF` obok DGN. Cztery ramki powinny dać
+   cztery pliki:
+
+   ```text
+   <nazwa-dgn>_<nazwa-modelu>_01.pdf
+   <nazwa-dgn>_<nazwa-modelu>_02.pdf
+   <nazwa-dgn>_<nazwa-modelu>_03.pdf
+   <nazwa-dgn>_<nazwa-modelu>_04.pdf
+   ```
+
+7. Otwórz każdy PDF i sprawdź rozmiar strony w **File > Properties** oraz to,
+   czy rysunek nie jest obcięty.
+8. Sprawdź log `PrintCorrectSize_<dgn>_<model>.log`. Powinien mieć wpis `OK`
+   dla każdej ramki, np. `OK   <model> / 01`.
+
+Jeśli po imporcie pojawia się błąd kompilacji, usuń z projektu **oba** moduły
+(`PrintCorrectSize` i `PrintCorrectSize1`), zaimportuj najnowszy
+`src/PrintCorrectSize.bas` i sprawdź nazwę modułu. Key-in musi używać
+rzeczywistej nazwy modułu.
+
+Pełna lista kontrolna: [`docs/TEST_CHECKLIST.md`](docs/TEST_CHECKLIST.md).
 
 ## Problemy
 
@@ -284,6 +352,9 @@ Szybka lista:
   potrzeby zaznacz obrys strony przed uruchomieniem makra.
 - Dodatkowe PDF-y: w DGN są modele, których nie chcesz drukować. Usuń je,
   zmień nazwy albo ustaw `PRINT_ONLY_SHEETS_IF_PRESENT`.
+- Błąd kompilacji po imporcie: usuń oba moduły (`PrintCorrectSize`
+  i `PrintCorrectSize1`), zaimportuj najnowszy `.bas` i uruchom `SelfTest`.
+  Szczegóły: [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 - Nie ma makra: projekt nie jest załadowany, nazwa projektu nie jest
   `PrintCorrectSize` albo moduł nazywa się `PrintCorrectSize1`. Wtedy użyj
   `vba run [PrintCorrectSize]PrintCorrectSize1.Main` lub zmień nazwę modułu.

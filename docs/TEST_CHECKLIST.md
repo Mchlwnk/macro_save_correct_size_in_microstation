@@ -13,45 +13,58 @@ na produkcyjnych rysunkach.
 - [ ] Sprawdź, czy `MS_PLTCFG_PATH` wskazuje folder ze sterownikiem.
 - [ ] Sprawdź, czy sterownik pozwala na edycję rozmiaru papieru.
 - [ ] Sprawdź, czy ramki są na levelach `M_RAMKA` albo ` _RAMKA`.
-- [ ] Sprawdź, czy moduł nazywa się `PrintCorrectSize`, a nie
-      `PrintCorrectSize1`.
+- [ ] Sprawdź rzeczywistą nazwę modułu w Project Explorer
+      (`PrintCorrectSize` albo `PrintCorrectSize1`) i używaj jej w key-inach.
 
 ## SelfTest
 
-- [ ] Uruchom `PrintCorrectSize.SelfTest`.
-- [ ] Komunikat to `SelfTest OK`.
-- [ ] Liczba sprawdzonych testów jest większa od zera.
+- [ ] Uruchom `vba run [PrintCorrectSize]PrintCorrectSize.SelfTest`.
+      Dla modułu z jedynką:
+      `vba run [PrintCorrectSize]PrintCorrectSize1.SelfTest`.
+- [ ] Komunikat to `SelfTest OK.` oraz `Sprawdzone testy: 13/13`.
+- [ ] Brak komunikatów `SelfTest: BLAD` i nazw nieudanych testów.
+- [ ] SelfTest nie wymaga otwartego DGN, sterownika ani PDF Creatora.
+- [ ] Wiadomo, że SelfTest **nie sprawdza** skanowania ramek, fence'a,
+      key-inów `PRINT` ani rzeczywistego rozmiaru PDF-a.
 
 ## Podgląd
 
-- [ ] Otwórz model z wycięciami/ramką.
-- [ ] Uruchom `PrintCorrectSize.Preview`.
+- [ ] Otwórz model z wycięciami/ramkami.
+- [ ] Uruchom `PrintCorrectSize.Preview` (albo
+      `PrintCorrectSize1.Preview`).
 - [ ] Podgląd pokazuje **tylko aktywny model**, bez przeskoku do modelu
       głównego.
+- [ ] Każda niezależna ramka ma osobną pozycję.
+- [ ] Liczba pozycji odpowiada oczekiwanej liczbie PDF-ów.
+- [ ] Na końcu jest `Liczba PDF-ow: <liczba>`.
 - [ ] Uruchom `PrintCorrectSize.MainAll` tylko jeśli naprawdę chcesz wszystkie
       modele.
-- [ ] Każdy oczekiwany model jest na liście.
+- [ ] Każdy oczekiwany model i każda ramka są na liście.
 - [ ] Nie ma modeli-źródeł, których nie chcesz drukować.
 - [ ] Wykryte rozmiary zgadzają się z rzeczywistymi ramkami (z dokładnością
       do ułamka milimetra).
 - [ ] Źródło w nawiasach ma sens:
-      `ARKUSZ`, `LEVEL RAMKI`, `ZAZNACZENIE`, `ZAMKNIETY ELEMENT`, `GRANICE`.
-- [ ] Żaden model nie jest oznaczony jako `POMINIETY` przez pomyłkę.
+      `LEVEL RAMKI`, `ARKUSZ`, `ZAZNACZENIE`, `ZAMKNIETY ELEMENT`, `GRANICE`.
+- [ ] Żaden model ani ramka nie są oznaczone jako `POMINIETY` przez pomyłkę.
 
 ## Druk
 
 - [ ] Uruchom `PrintCorrectSize.Main` w aktywnym modelu.
-- [ ] Potwierdź listę modeli.
+- [ ] Potwierdź listę ramek/stron.
 - [ ] Makro nie przeskakuje do modelu głównego.
 - [ ] Makro kończy się bez okna błędu.
-- [ ] W folderze `PDF` jest log `PrintCorrectSize_<dgn>[_<model>].log`.
-- [ ] Log pokazuje `OK` dla każdego oczekiwanego modelu.
+- [ ] Cztery ramki w jednym modelu dają cztery PDF-y `_01`–`_04`.
+- [ ] Jedna ramka daje jeden PDF bez numeru.
+- [ ] W folderze `PDF` jest log `PrintCorrectSize_<dgn>_<model>.log`.
+- [ ] Log pokazuje `OK` dla każdej oczekiwanej ramki, np.
+      `OK   <model> / 01` i `OK   <model> / 02`.
 
 ## Weryfikacja PDF
 
 Dla każdego PDF-a:
 
 - [ ] Plik istnieje i nie ma rozmiaru 0 bajtów.
+- [ ] Jest po jednym PDF na każdą niezależną ramkę.
 - [ ] Rozmiar strony w **File > Properties** zgadza się z wykrytym rozmiarem.
 - [ ] Rysunek nie jest obcięty.
 - [ ] Rysunek wypełnia stronę (z uwzględnieniem marginesów sterownika).

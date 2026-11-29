@@ -4,17 +4,20 @@ Attribute VB_Name = "PrintCorrectSize"
 '
 ' Makro VBA dla MicroStation V8i.
 '
-' Zapisuje kazdy model do druku z aktywnego pliku DGN do osobnego PDF-a
-' i ustawia rozmiar strony PDF na rozmiar tego modelu. Rozwiazuje typowy
-' problem drukowania zbiorczego: przy jednym rozmiarze papieru arkusze A4
-' sa pomniejszone, a wieksze arkusze sa obcinane.
+' Zapisuje kazda ramke z aktywnego modelu DGN do osobnego PDF-a i ustawia
+' rozmiar strony PDF na rozmiar tej ramki. Rozwiazuje typowy problem
+' drukowania zbiorczego: przy jednym rozmiarze papieru arkusze A4 sa
+' pomniejszone, a wieksze arkusze sa obcinane.
 '
-' Rozmiar strony jest wykrywany w tej kolejnosci:
+' Kazda niezalezna zamknieta ramka (albo komorka) na levelu, ktorego nazwa
+' zawiera BORDER_LEVEL_HINTS, daje osobny PDF. Kolejnosc: od gory do dolu,
+' potem od lewej do prawej.
+'
+' Gdy model nie ma ramek, rozmiar strony jest wykrywany w tej kolejnosci:
 '   1. definicja arkusza w sheet modelu (Model Properties > Sheet > Size)
-'   2. elementy na levelu ramki (nazwa zawiera jedna z BORDER_LEVEL_HINTS)
-'   3. zaznaczenie w modelu (jesli cos jest zaznaczone) -> rozwiazanie awaryjne
-'   4. najwiekszy zamkniety element w modelu
-'   5. granice (extents) wszystkich elementow graficznych w modelu
+'   2. zaznaczenie w modelu (jesli cos jest zaznaczone) -> rozwiazanie awaryjne
+'   3. najwiekszy zamkniety element w modelu
+'   4. granice (extents) wszystkich elementow graficznych w modelu
 '
 ' Zmierzona strona w granicach STANDARD_SIZE_TOLERANCE_MM od A4 albo A3 jest
 ' zaokraglana do dokladnego rozmiaru ISO. Pozostale rozmiary zachowuja
@@ -132,6 +135,7 @@ End Sub
 
 ' Testuje logike rozmiarow i nazw plikow bez drukowania i bez DGN.
 ' Uruchom: vba run [PrintCorrectSize]PrintCorrectSize.SelfTest
+' Dla modulu z jedynka: [PrintCorrectSize]PrintCorrectSize1.SelfTest
 Public Sub SelfTest()
     Dim failures As Long
     Dim total As Long

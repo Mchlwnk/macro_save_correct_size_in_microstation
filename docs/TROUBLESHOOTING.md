@@ -12,6 +12,24 @@
   moduł i zaimportuj plik ponownie.
 - Sprawdź, czy makra VBA nie są zablokowane w MicroStation.
 
+## Błąd kompilacji po imporcie
+
+Jeśli VBA pokazuje błąd typu `Wrong number of arguments or invalid property
+assignment` albo `Invalid number of arguments`, najczęściej ładowany jest stary
+moduł albo stara kopia pliku `.bas`.
+
+1. Otwórz edytor VBA (**Utilities > Macro > Project Manager > Edit**).
+2. Usuń z projektu **oba** moduły: `PrintCorrectSize` i `PrintCorrectSize1`.
+3. Zaimportuj najnowszy `src/PrintCorrectSize.bas` z repozytorium.
+4. Sprawdź nazwę modułu w Project Explorer. W key-inie używaj dokładnie tej
+   nazwy.
+5. Uruchom **Debug > Compile** i dopiero potem `SelfTest`.
+
+W V8i `Element.Range` jest właściwością **bez argumentów**. Najnowsze źródło
+używa `el.Range`, a nie `el.Range(False)`. Jeśli błąd nadal występuje, zapisz
+nazwę procedury i numer linii z okna błędu — to wystarczy, żeby znaleźć
+kolejne miejsce do poprawienia.
+
 ## `vba run ...` mówi, że nie znaleziono makra
 
 Składnia jest taka:

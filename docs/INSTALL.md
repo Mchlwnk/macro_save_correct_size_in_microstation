@@ -138,15 +138,37 @@ Cudzysłowy są potrzebne, gdy ścieżka zawiera spacje.
 
 ### SelfTest — sprawdzenie logiki
 
-Najpierw uruchom test wbudowany. Nie wymaga otwartego DGN i niczego nie
-drukuje:
+Najpierw uruchom test wbudowany. Nie wymaga otwartego DGN, sterownika ani PDF
+Creatora i niczego nie drukuje:
 
 ```text
 vba run [PrintCorrectSize]PrintCorrectSize.SelfTest
 ```
 
-Powinien pojawić się komunikat `SelfTest OK`. Jeśli pojawi się `SelfTest:
-BLAD`, makro zostało źle zaimportowane albo plik `.bas` został zmieniony.
+Jeśli moduł w Project Explorer nazywa się `PrintCorrectSize1`, użyj:
+
+```text
+vba run [PrintCorrectSize]PrintCorrectSize1.SelfTest
+```
+
+Oczekiwany komunikat:
+
+```text
+SelfTest OK.
+
+Sprawdzone testy: 13/13
+```
+
+Test sprawdza 13 rzeczy: zaokrąglanie A4/A3 (w tym A4 poziomo i przypadki,
+które nie mogą się zaokrąglić), formatowanie wymiarów do key-inów
+`PRINT XFORM` / `PRINT YFORM`, dopasowanie leveli `M_RAMKA` i ` _RAMKA` oraz
+nazwy plików (znaki niedozwolone, spacje, `CON`, polskie znaki).
+
+SelfTest **nie sprawdza** skanowania DGN, wykrywania ramek, fence'a,
+sterownika `printer.plt`, key-inów `PRINT` ani rozmiaru utworzonego PDF-a.
+To jest sprawdzane dopiero w teście na kopii DGN (punkt 7). Jeśli pojawi się
+`SelfTest: BLAD`, makro zostało źle zaimportowane albo plik `.bas` został
+zmieniony.
 
 ### Podgląd — najpierw to uruchom
 
@@ -156,16 +178,17 @@ Otwórz **Utilities > Key-in** i wpisz:
 vba run [PrintCorrectSize]PrintCorrectSize.Preview
 ```
 
-Makro pokaże listę modeli, wykryte rozmiary stron i źródło rozmiaru:
+Makro pokaże listę ramek w aktywnym modelu, wykryte rozmiary stron i źródło
+rozmiaru. Każda niezależna ramka to osobna pozycja i osobny PDF:
 
-- `ARKUSZ` — rozmiar z definicji modelu arkusza,
 - `LEVEL RAMKI` — ramka na levelu `RAMKA`,
-- `ZAZNACZENIE` — użyto zaznaczenia,
-- `ZAMKNIETY ELEMENT` — największy zamknięty element,
-- `GRANICE` — extents wszystkich elementów.
+- `ARKUSZ` — model arkusza bez ramek; rozmiar z definicji arkusza,
+- `ZAZNACZENIE` — model bez ramki; użyto zaznaczenia,
+- `ZAMKNIETY ELEMENT` — model bez ramki; największy zamknięty element,
+- `GRANICE` — model bez ramki; extents wszystkich elementów.
 
-Jeśli coś jest nie tak, popraw level ramki albo zaznacz właściwe elementy
-przed uruchomieniem.
+Na końcu podgląd pokazuje `Liczba PDF-ow: <liczba>`. Jeśli coś jest nie tak,
+popraw level ramki albo zaznacz właściwe elementy przed uruchomieniem.
 
 ### Właściwy druk
 
@@ -185,26 +208,50 @@ Możesz też uruchomić te makra z okna **Utilities > Macros**.
 
 ## 7. Pierwszy test na kopii DGN
 
+Najpierw uruchom `SelfTest` z punktu 6 i upewnij się, że kończy się
+komunikatem `SelfTest OK.` oraz `Sprawdzone testy: 13/13`. To tylko test
+logiki — nie zastępuje testu wydruku.
+
 1. Otwórz **kopię** prawdziwego pliku DGN, nie oryginał.
 2. Zapisz plik.
-3. Przełącz się na model z wycięciami/ramką, który chcesz wydrukować.
+3. Przełącz się na model z wycięciami/ramkami, który chcesz wydrukować.
 4. Uruchom `Preview`. Powinien pokazać tylko ten aktywny model, bez
    przeskakiwania do modelu głównego.
 5. Sprawdź:
-   - czy liczba ramek się zgadza (każda ramka = osobny PDF),
+   - czy każda ramka ma osobną pozycję (każda ramka = osobny PDF),
+   - czy liczba pozycji zgadza się z liczbą ramek,
    - czy każda ramka ma właściwy rozmiar,
    - czy źródło w nawiasach ma sens.
-6. Uruchom `Main`.
-7. Otwórz PDF-y z podfolderu `PDF` i sprawdź:
+6. Uruchom `Main` i potwierdź listę.
+7. Sprawdź folder `PDF`. Cztery ramki w jednym modelu powinny dać cztery
+   pliki:
+
+   ```text
+   <dgn>_<model>_01.pdf
+   <dgn>_<model>_02.pdf
+   <dgn>_<model>_03.pdf
+   <dgn>_<model>_04.pdf
+   ```
+
+   Jeśli model ma tylko jedną ramkę, powstanie `<dgn>_<model>.pdf` bez
+   numeru.
+8. Otwórz PDF-y i sprawdź:
    - czy jest po jednym PDF na każdą ramkę,
    - czy nazwy mają numer `_01`, `_02` itd. przy kilku ramkach,
    - rozmiar strony w **File > Properties**,
    - czy nic nie jest obcięte,
    - czy rysunek wypełnia stronę,
    - czy linie, tekst i referencje wyglądają poprawnie.
-8. Sprawdź log `PrintCorrectSize_<dgn>[_<model>].log` w folderze `PDF`.
-9. Powtórz test dla innego modelu. PDF-y nie powinny się nadpisywać, bo nazwa
-   modelu jest dodawana do nazwy pliku.
+9. Sprawdź log `PrintCorrectSize_<dgn>_<model>.log` w folderze `PDF`.
+   Powinien mieć wpis `OK` dla każdej ramki, np.
+   `OK   <model> / 01` i `OK   <model> / 02`.
+10. Powtórz test dla innego modelu. PDF-y nie powinny się nadpisywać, bo nazwa
+    modelu jest dodawana do nazwy pliku.
+
+Jeśli po imporcie pojawia się błąd kompilacji, usuń z projektu **oba** moduły
+(`PrintCorrectSize` i `PrintCorrectSize1`), zaimportuj najnowszy
+`src/PrintCorrectSize.bas` i sprawdź nazwę modułu w Project Explorer. Key-in
+musi używać rzeczywistej nazwy modułu.
 
 Pełna lista kontrolna: [`TEST_CHECKLIST.md`](TEST_CHECKLIST.md).
 
