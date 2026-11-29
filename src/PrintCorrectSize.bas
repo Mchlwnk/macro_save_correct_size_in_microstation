@@ -12,7 +12,8 @@ Attribute VB_Name = "PrintCorrectSize"
 ' Kazda niezalezna zamknieta ramka (albo komorka) na levelu, ktorego nazwa
 ' zawiera BORDER_LEVEL_HINTS, daje osobny PDF. Kolejnosc: od gory do dolu,
 ' potem od lewej do prawej. Nazwa pliku: <numer>_<model>_<rozmiar>.pdf.
-' Main2/Preview2 mnoza wykryty rozmiar strony przez 2 przed dopasowaniem.
+' Main2/Preview2 mnoza wykryty rozmiar strony przez 420/297 (~1.414)
+' przed dopasowaniem.
 '
 ' Gdy model nie ma ramek, rozmiar strony jest wykrywany w tej kolejnosci:
 '   1. definicja arkusza w sheet modelu (Model Properties > Sheet > Size)
@@ -21,8 +22,8 @@ Attribute VB_Name = "PrintCorrectSize"
 '   4. granice (extents) wszystkich elementow graficznych w modelu
 '
 ' Zmierzona strona w granicach STANDARD_SIZE_TOLERANCE_MM od A4 albo A3 jest
-' zaokraglana do dokladnego rozmiaru ISO. Pozostale rozmiary zachowuja
-' zmierzona szerokosc i wysokosc.
+' zaokraglana do dokladnego rozmiaru ISO. W wariancie Main2 tolerancja wynosi
+' 10 mm. Pozostale rozmiary zachowuja zmierzona szerokosc i wysokosc.
 '
 ' Makro korzysta ze sterownika z PDF_DRIVER (domyslnie pdf_map.pltcfg) i z
 ' udokumentowanych key-inow PRINT .... Sterownik ten tworzy prawdziwy plik
@@ -38,7 +39,7 @@ Option Explicit
 ' Ustawienia do edycji przez uzytkownika
 '------------------------------------------------------------------------------
 
-Private Const MACRO_VERSION As String = "2.4 (2026-11-29)"
+Private Const MACRO_VERSION As String = "2.5 (2026-11-29)"
 
 ' Sterownik wydruku. pdf_map.pltcfg to sterownik Bentley PDF z mapami
 ' grubosci linii zgodnymi z printer.plt. Tylko Bentley PDF daje prawdziwy
@@ -76,9 +77,14 @@ Private Const PRINT_ONLY_ACTIVE_MODEL As Boolean = True
 
 ' Rozmiary standardowe, ktore sa zaokraglane do dokladnego wymiaru ISO.
 ' Tylko te nazwy sa zaokraglane; pozostale rozmiary zachowuja zmierzona
-' szerokosc i wysokosc. Domyslnie A4 i A3 z tolerancja 5 mm.
+' szerokosc i wysokosc. Domyslnie A4 i A3; Main tolerancja 5 mm, Main2 10 mm.
 Private Const STANDARD_SIZES_TO_SNAP As String = "A4,A3"
 Private Const STANDARD_SIZE_TOLERANCE_MM As Double = 5#
+
+' Wariant Main2/Preview2: przeskalowanie 420/297 (~1.414) i luzniejsza
+' tolerancja dopasowania do A4/A3.
+Private Const MAIN2_SCALE_FACTOR As Double = 420# / 297#
+Private Const MAIN2_TOLERANCE_MM As Double = 10#
 
 ' Rozsadne granice wykrytej strony (milimetry).
 Private Const MIN_PAGE_MM As Double = 40#
@@ -118,6 +124,7 @@ Private m_fso As Object
 Private m_logPath As String
 Private m_printAllModels As Boolean
 Private m_scaleFactor As Double
+Private m_snapToleranceMM As Double
 
 '==============================================================================
 ' Publiczne punkty wejscia
@@ -129,10 +136,11 @@ Public Sub Main()
     PrintCorrectSize
 End Sub
 
-' To samo co Main, ale mnozy wykryty rozmiar ramki przez 2 przed
-' dopasowaniem do A4/A3. Daje wydruk w skali 2x.
+' To samo co Main, ale mnozy wykryty rozmiar ramki przez 420/297
+' (~1.414) przed dopasowaniem do A4/A3. Tolerancja dopasowania wynosi 10 mm.
 Public Sub Main2()
-    m_scaleFactor = 2#
+    m_scaleFactor = MAIN2_SCALE_FACTOR
+    m_snapToleranceMM = MAIN2_TOLERANCE_MM
     m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL
     PrintCorrectSizeInternal
 End Sub
@@ -143,9 +151,10 @@ Public Sub MainAll()
     PrintAllModels
 End Sub
 
-' To samo co MainAll, ale z rozmiarem ramki pomnozonym przez 2.
+' To samo co MainAll, ale z rozmiarem ramki pomnozonym przez 420/297.
 Public Sub MainAll2()
-    m_scaleFactor = 2#
+    m_scaleFactor = MAIN2_SCALE_FACTOR
+    m_snapToleranceMM = MAIN2_TOLERANCE_MM
     m_printAllModels = True
     PrintCorrectSizeInternal
 End Sub
@@ -155,9 +164,10 @@ Public Sub Preview()
     PreviewCorrectSize
 End Sub
 
-' Podglad wydruku 2x. Rozmiary sa pokazane po pomnozeniu przez 2.
+' Podglad wariantu 2. Rozmiary sa pokazane po pomnozeniu przez 420/297.
 Public Sub Preview2()
-    m_scaleFactor = 2#
+    m_scaleFactor = MAIN2_SCALE_FACTOR
+    m_snapToleranceMM = MAIN2_TOLERANCE_MM
     m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL
     PreviewCorrectSizeInternal
 End Sub
@@ -175,6 +185,8 @@ Public Sub SelfTest()
     failures = 0
     total = 0
     failNames = ""
+    m_scaleFactor = 1#
+    m_snapToleranceMM = STANDARD_SIZE_TOLERANCE_MM
 
     CheckSnap "A4 212x299", 212#, 299#, True, "A4", 210#, 297#, failures, total, failNames
     CheckSnap "A4 poziomo 299x212", 299#, 212#, True, "A4", 297#, 210#, failures, total, failNames
@@ -267,6 +279,7 @@ End Sub
 ' Drukuje aktywny model (domyslnie) albo wszystkie modele.
 Public Sub PrintCorrectSize()
     m_scaleFactor = 1#
+    m_snapToleranceMM = STANDARD_SIZE_TOLERANCE_MM
     m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL
     PrintCorrectSizeInternal
 End Sub
@@ -274,6 +287,7 @@ End Sub
 ' Drukuje wszystkie modele z aktywnego DGN.
 Public Sub PrintAllModels()
     m_scaleFactor = 1#
+    m_snapToleranceMM = STANDARD_SIZE_TOLERANCE_MM
     m_printAllModels = True
     PrintCorrectSizeInternal
 End Sub
@@ -471,6 +485,7 @@ End Sub
 ' Pokazuje wykryte rozmiary stron bez drukowania.
 Public Sub PreviewCorrectSize()
     m_scaleFactor = 1#
+    m_snapToleranceMM = STANDARD_SIZE_TOLERANCE_MM
     m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL
     PreviewCorrectSizeInternal
 End Sub
@@ -478,6 +493,7 @@ End Sub
 ' Pokazuje wszystkie modele bez drukowania.
 Public Sub PreviewAllModels()
     m_scaleFactor = 1#
+    m_snapToleranceMM = STANDARD_SIZE_TOLERANCE_MM
     m_printAllModels = True
     PreviewCorrectSizeInternal
 End Sub
@@ -1150,11 +1166,15 @@ Private Function SnapToStandard(ByVal wMM As Double, ByVal hMM As Double, _
     Dim standardShort As Double
     Dim standardLong As Double
     Dim candidate As String
+    Dim tol As Double
 
     SnapToStandard = False
     paperName = "WLASNY"
 
     If Len(Trim$(STANDARD_SIZES_TO_SNAP)) = 0 Then Exit Function
+
+    tol = STANDARD_SIZE_TOLERANCE_MM
+    If m_snapToleranceMM > 0# Then tol = m_snapToleranceMM
 
     measuredShort = wMM
     measuredLong = hMM
@@ -1175,8 +1195,8 @@ Private Function SnapToStandard(ByVal wMM As Double, ByVal hMM As Double, _
                     standardLong = stdW
                 End If
 
-                If Abs(measuredShort - standardShort) <= STANDARD_SIZE_TOLERANCE_MM And _
-                   Abs(measuredLong - standardLong) <= STANDARD_SIZE_TOLERANCE_MM Then
+                If Abs(measuredShort - standardShort) <= tol And _
+                   Abs(measuredLong - standardLong) <= tol Then
 
                     If wMM > hMM Then
                         outW = standardLong
@@ -1290,7 +1310,7 @@ Private Function DescribePage(ByRef pi As PageInfo) As String
     s = Format$(pi.WidthMM, "0.0") & " x " & Format$(pi.HeightMM, "0.0") & _
         " mm [" & pi.Source & "]"
     If m_scaleFactor <> 1# Then
-        s = s & " [x" & Format$(m_scaleFactor, "0.#") & "]"
+        s = s & " [x" & Format$(m_scaleFactor, "0.000") & "]"
     End If
     If pi.Paper <> "WLASNY" Then
         s = s & "  ->  " & pi.Paper & " (zmierzono " & _

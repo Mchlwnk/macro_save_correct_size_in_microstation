@@ -169,37 +169,43 @@ Pełna instrukcja, w tym alternatywne ścieżki i uruchamianie przez key-in:
    plik. Spacje i znaki niedozwolone w nazwach plików Windows są zamieniane na
    `_`, a polskie znaki diakrytyczne na litery bez ogonków (np. `Ł` → `L`).
 
-## Wydruk 2x
+## Wariant 2 (v2)
 
 Makro ma wariant `Main2`, który działa jak `Main`, ale najpierw mnoży
-zmierzony rozmiar ramki przez 2, a dopiero potem dopasowuje go do A4/A3.
+zmierzony rozmiar ramki przez **420/297 ≈ 1.414**, a dopiero potem dopasowuje
+go do A4/A3. Tolerancja dopasowania w tym wariancie wynosi **10 mm** na każdym
+boku. Zwykły `Main` nadal używa 5 mm.
+
 Ponieważ drukowanie używa `PRINT MAXIMIZE`, rysunek jest skalowany do
-powiększonej strony, czyli wychodzi w skali 2x.
+powiększonej strony.
 
 Kroki `Main2`:
 
 1. Wykrywa ramkę i jej rzeczywisty rozmiar w mm.
-2. Mnoży szerokość i wysokość przez 2.
-3. Dopiero powiększony wymiar porównuje z A4/A3 i tolerancją 5 mm.
+2. Mnoży szerokość i wysokość przez 420/297.
+3. Dopiero powiększony wymiar porównuje z A4/A3 z tolerancją 10 mm.
 4. Ustawia powiększoną stronę PDF i drukuje ramkę przez `PRINT MAXIMIZE`.
 5. Zapisuje plik z powiększonym rozmiarem w nazwie, np.
-   `01_Model_A4.pdf` albo `02_Model_420x594.pdf`.
+   `01_Model_A3.pdf` albo `02_Model_420x594.pdf`.
+
+Przykład: ramka A4 `210 × 297` po pomnożeniu przez 420/297 daje
+`297 × 420`, czyli A3.
 
 ```text
 vba run [PrintCorrectSize]PrintCorrectSize.Preview2
 vba run [PrintCorrectSize]PrintCorrectSize.Main2
 ```
 
-Wszystkie modele w wersji 2x:
+Wszystkie modele w wariancie 2:
 
 ```text
 vba run [PrintCorrectSize]PrintCorrectSize.MainAll2
 ```
 
 Dla modułu `PrintCorrectSize1` użyj odpowiednio
-`[PrintCorrectSize]PrintCorrectSize1.Main2` itd. W podglądzie pozycje 2x mają
-dopisek `[x2]`, a nazwa pliku zawiera już powiększony rozmiar, np.
-`01_Model_A4.pdf` albo `02_Model_420x594.pdf`.
+`[PrintCorrectSize]PrintCorrectSize1.Main2` itd. W podglądzie pozycje v2 mają
+dopisek `[x1.414]`, a nazwa pliku zawiera już powiększony rozmiar, np.
+`01_Model_A3.pdf` albo `02_Model_420x594.pdf`.
 
 ## Jak wykrywany jest rozmiar strony
 
@@ -263,7 +269,7 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
 | `USE_SELECTION_AS_PAGE` | `True` | Użyj zaznaczenia, gdy nie znaleziono ramki. |
 | `PRINT_ONLY_SHEETS_IF_PRESENT` | `False` | Jeśli są modele arkuszy, drukuj tylko je. |
 | `STANDARD_SIZES_TO_SNAP` | `A4,A3` | Rozmiary zaokrąglane do dokładnych wymiarów ISO. |
-| `STANDARD_SIZE_TOLERANCE_MM` | `5` | Maksymalna różnica od rozmiaru standardowego, na każdym boku. |
+| `STANDARD_SIZE_TOLERANCE_MM` | `5` | Maksymalna różnica od rozmiaru standardowego w `Main`, na każdym boku. `Main2` używa 10 mm. |
 | `MIN_PAGE_MM` | `40` | Odrzucaj wykryte strony mniejsze niż to. |
 | `MAX_PAGE_MM` | `10000` | Odrzucaj wykryte strony większe niż to. |
 | `PDF_TIMEOUT_SEC` | `180` | Czas oczekiwania na jeden PDF. |
@@ -286,11 +292,13 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
   rozdzielona na osobne PDF-y — wtedy makro robi jedną stronę na model.
 - Każdy PDF ma nazwę `<numer>_<model>_<rozmiar>.pdf`, np.
   `01_Model_A3.pdf` albo `02_Model_297x550.pdf`.
-- `Main2`/`Preview2` mnożą wykryty rozmiar przez 2 przed dopasowaniem do
-  A4/A3. Nazwa pliku zawiera już powiększony rozmiar.
+- `Main2`/`Preview2` mnożą wykryty rozmiar przez 420/297 ≈ 1.414 przed
+  dopasowaniem do A4/A3. Tolerancja w tym wariancie wynosi 10 mm. Nazwa pliku
+  zawiera już powiększony rozmiar.
 - A4 i A3 są zaokrąglane do dokładnych wymiarów ISO, jeśli zmierzona ramka
-  odbiega o maksymalnie 5 mm na każdym boku. Inne rozmiary, w tym A0–A2 i B,
-  zachowują rzeczywisty zmierzony wymiar.
+  odbiega o maksymalnie 5 mm na każdym boku (`Main`), a w wariancie 2 o
+  maksymalnie 10 mm. Inne rozmiary, w tym A0–A2 i B, zachowują rzeczywisty
+  zmierzony wymiar.
 - `printer.plt` (Windows printer) nie tworzy poprawnego PDF-a przez
   `PRINT DESTINATION PLOTFILE`. Do PDF-ów używaj `pdf_map.pltcfg`; domyślna
   drukarka Windows może zostać ustawiona na PDF24.

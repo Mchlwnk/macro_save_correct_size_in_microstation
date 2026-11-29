@@ -180,17 +180,17 @@ interpretację dającą sensowny rozmiar strony. Jeśli nadal widzisz `POMINIETY
   jednostki;
 - wyślij zrzut podglądu z widocznym zmierzonym rozmiarem.
 
-## Wydruk 2x ma zły rozmiar
+## Wariant 2 (v2) ma zły rozmiar
 
-`Main2` mnoży wykryty rozmiar przez 2 **przed** dopasowaniem do A4/A3. Np.
-ramka 105 × 148 mm (A6) da po pomnożeniu 210 × 296 mm, czyli A4 z tolerancją
-5 mm.
+`Main2` mnoży wykryty rozmiar przez **420/297 ≈ 1.414** przed dopasowaniem do
+A4/A3. Tolerancja dopasowania w tym wariancie wynosi **10 mm** na każdym boku.
+Np. ramka A4 `210 × 297` daje po pomnożeniu `297 × 420`, czyli A3.
 
 Jeśli rozmiar jest inny:
 
-- uruchom `Preview2` i sprawdź, czy pozycje mają dopisek `[x2]`;
+- uruchom `Preview2` i sprawdź, czy pozycje mają dopisek `[x1.414]`;
 - sprawdź, czy uruchamiasz `Main2`, a nie `Main`;
-- pamiętaj, że strona jest dwa razy większa, a rysunek jest skalowany przez
+- pamiętaj, że strona jest większa o 420/297, a rysunek jest skalowany przez
   `PRINT MAXIMIZE`.
 
 ## Zły rozmiar strony

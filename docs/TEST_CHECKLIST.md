@@ -63,14 +63,17 @@ na produkcyjnych rysunkach.
 - [ ] Log pokazuje `OK` dla każdej oczekiwanej ramki, np.
       `OK   <model> / 01` i `OK   <model> / 02`.
 
-## Druk 2x
+## Wariant 2 (v2)
 
 - [ ] Uruchom `PrintCorrectSize.Preview2`.
-- [ ] Rozmiary w podglądzie są dwa razy większe i mają dopisek `[x2]`.
+- [ ] Rozmiary w podglądzie są pomnożone przez 420/297 i mają dopisek
+      `[x1.414]`.
 - [ ] Uruchom `PrintCorrectSize.Main2`.
-- [ ] PDF ma stronę dwa razy większą niż w trybie `Main`.
+- [ ] PDF ma stronę odpowiadającą rozmiarowi po pomnożeniu przez 420/297.
+- [ ] Dla ramki A4 `210 × 297` strona powinna wyjść jako A3 `297 × 420`.
 - [ ] Rysunek jest powiększony i wypełnia stronę.
-- [ ] Nazwa pliku zawiera rozmiar po powiększeniu, np. `01_Model_A4.pdf`.
+- [ ] Nazwa pliku zawiera rozmiar po powiększeniu, np. `01_Model_A3.pdf`.
+- [ ] Tolerancja dopasowania do A4/A3 w tym wariancie wynosi 10 mm.
 
 ## Weryfikacja PDF
 
