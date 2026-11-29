@@ -649,7 +649,7 @@ Private Function BBoxFromEnumerator(ByVal ee As ElementEnumerator) As BBox
         Set el = ee.Current
         If Err.Number = 0 Then
             If el.IsGraphical Then
-                r = el.Range(False)
+                r = el.Range
                 If Err.Number = 0 Then
                     BBoxAdd b, r
                 End If
@@ -704,7 +704,7 @@ Private Function BBoxFromBorderLevels(ByVal m As ModelReference) As BBox
                 levelName = el.Level.Name
                 If Err.Number = 0 Then
                     If MatchesAny(levelName, BORDER_LEVEL_HINTS) Then
-                        r = el.Range(False)
+                        r = el.Range
                         If Err.Number = 0 Then
                             levelIndex = -1
                             If levelCount > 0 Then
@@ -836,7 +836,7 @@ Private Function BBoxFromLargestClosedElement(ByVal m As ModelReference) As BBox
                     isClosed = False
                 End If
                 If isClosed Then
-                    r = el.Range(False)
+                    r = el.Range
                     If Err.Number = 0 Then
                         area = (r.High.X - r.Low.X) * (r.High.Y - r.Low.Y)
                         If area > bestArea Then
@@ -876,7 +876,7 @@ Private Function BBoxFromAllElements(ByVal m As ModelReference) As BBox
         Set el = ee.Current
         If Err.Number = 0 Then
             If el.IsGraphical Then
-                r = el.Range(False)
+                r = el.Range
                 If Err.Number = 0 Then
                     BBoxAdd b, r
                 End If
@@ -1199,7 +1199,7 @@ Private Function CollectFrames(ByVal m As ModelReference, _
                         End If
 
                         If isFrame Then
-                            r = el.Range(False)
+                            r = el.Range
                             If Err.Number = 0 Then
                                 If total < MAX_FRAMES Then
                                     BBoxInit rawBoxes(total)
