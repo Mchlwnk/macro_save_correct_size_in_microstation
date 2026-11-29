@@ -4,10 +4,15 @@ Ta instrukcja dotyczy MicroStation V8i (SELECTseries). Makro jest plikiem
 źródłowym VBA `.bas`, który trzeba zaimportować do projektu VBA w MicroStation.
 Projekt jest zapisywany jako plik `.mvba`.
 
-Domyślnie makro używa sterownika `printer.plt` (Windows printer). Jeśli
-sterownik nie obsługuje dynamicznego rozmiaru papieru, ustaw w źródle
-`PDF_DRIVER = "pdf.pltcfg"`. Makro sprawdza sterownik przed rozpoczęciem;
-jeśli nie znajdzie go w `MS_PLTCFG_PATH`, zapyta, czy kontynuować.
+Domyślnie makro używa sterownika Bentley PDF `pdf.pltcfg`, który zapisuje
+prawdziwy plik PDF. Domyślna drukarka Windows (np. PDF24) może pozostać bez
+zmian — makro nie używa jej do tworzenia PDF-ów. Makro sprawdza sterownik
+przed rozpoczęciem; jeśli nie znajdzie go w `MS_PLTCFG_PATH`, zapyta, czy
+kontynuować.
+
+Aby `pdf.pltcfg` przyjmował niestandardowe wymiary X/Y, włącz
+**Print > Settings > Preferences > Allow paper size editing** albo ustaw
+zmienną konfiguracyjną `MS_PLTDLG_ALLOW_FORM_SIZE_EDIT = 1`.
 
 ## 1. Przygotuj plik źródłowy
 
@@ -165,7 +170,7 @@ które nie mogą się zaokrąglić), formatowanie wymiarów do key-inów
 nazwy plików (znaki niedozwolone, spacje, `CON`, polskie znaki).
 
 SelfTest **nie sprawdza** skanowania DGN, wykrywania ramek, fence'a,
-sterownika `printer.plt`, key-inów `PRINT` ani rozmiaru utworzonego PDF-a.
+sterownika `pdf.pltcfg`, key-inów `PRINT` ani rozmiaru utworzonego PDF-a.
 To jest sprawdzane dopiero w teście na kopii DGN (punkt 7). Jeśli pojawi się
 `SelfTest: BLAD`, makro zostało źle zaimportowane albo plik `.bas` został
 zmieniony.
@@ -268,7 +273,7 @@ Pełna lista kontrolna: [`TEST_CHECKLIST.md`](TEST_CHECKLIST.md).
   zaimportuj plik ponownie.
 - **Moduł nazywa się `PrintCorrectSize1`** — w projekcie był już stary moduł.
   Usuń go i zaimportuj plik ponownie albo użyj `PrintCorrectSize1` w key-inie.
-- **Brak sterownika** — makro sprawdza `PDF_DRIVER` (domyślnie `printer.plt`)
+- **Brak sterownika** — makro sprawdza `PDF_DRIVER` (domyślnie `pdf.pltcfg`)
   przez `MS_PLTCFG_PATH`. Szczegóły: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
 
 ## 9. Aktualizacja makra

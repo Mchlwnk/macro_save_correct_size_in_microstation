@@ -9,7 +9,7 @@ na produkcyjnych rysunkach.
 - [ ] Zapisz plik.
 - [ ] Zapisz sobie oczekiwane rozmiary arkuszy dla każdego modelu.
 - [ ] Sprawdź, czy sterownik z `PDF_DRIVER` jest zainstalowany
-      (domyślnie `printer.plt`, alternatywnie `pdf.pltcfg`).
+      (domyślnie `pdf.pltcfg`).
 - [ ] Sprawdź, czy `MS_PLTCFG_PATH` wskazuje folder ze sterownikiem.
 - [ ] Sprawdź, czy sterownik pozwala na edycję rozmiaru papieru.
 - [ ] Sprawdź, czy ramki są na levelach `M_RAMKA` albo ` _RAMKA`.
@@ -64,6 +64,7 @@ na produkcyjnych rysunkach.
 Dla każdego PDF-a:
 
 - [ ] Plik istnieje i nie ma rozmiaru 0 bajtów.
+- [ ] Plik zaczyna się od nagłówka `%PDF-` (nie jest plikiem plotowania).
 - [ ] Jest po jednym PDF na każdą niezależną ramkę.
 - [ ] Rozmiar strony w **File > Properties** zgadza się z wykrytym rozmiarem.
 - [ ] Rysunek nie jest obcięty.

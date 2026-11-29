@@ -55,7 +55,7 @@ vba run [PrintCorrectSize]PrintCorrectSize.Main
 ## Nie powstaje PDF albo w logu jest `BLAD`
 
 1. Sprawdź, czy sterownik z `PDF_DRIVER` jest zainstalowany: domyślnie
-   `printer.plt`, alternatywnie `pdf.pltcfg`.
+   `pdf.pltcfg`.
 2. Sprawdź zmienną `MS_PLTCFG_PATH`. Powinna wskazywać folder ze sterownikiem.
    Domyślnie makro sprawdza to przed drukowaniem; jeśli nie znajdzie pliku,
    zapyta, czy kontynuować (np. dla `.plt` w innym folderze).
@@ -75,13 +75,26 @@ Jeśli sterownik jest znajdowany przez nietypową ścieżkę, możesz ustawić
 `CHECK_PDF_DRIVER = False` w źródle, ale wtedy makro nie sprawdzi sterownika
 przed drukowaniem.
 
+## Acrobat nie otwiera utworzonego PDF-a
+
+Jeśli plik `.pdf` istnieje, ale Acrobat/Reader pokazuje „nie jest obsługiwanym
+typem pliku lub jest uszkodzony”, najczęściej nie jest to PDF, tylko plik
+plotowania utworzony przez sterownik Windows printer.
+
+- Ustaw `PDF_DRIVER = "pdf.pltcfg"` w źródle.
+- Nie ustawiaj `PDF_DRIVER = "printer.plt"` do zapisu PDF przez
+  `PRINT DESTINATION PLOTFILE`. Ten sterownik tworzy plik plotowania.
+- Domyślna drukarka Windows może pozostać ustawiona na PDF24 — makro i tak
+  używa sterownika Bentley PDF, a nie domyślnej drukarki.
+- Najnowsza wersja sprawdza nagłówek `%PDF-` i zapisuje w logu
+  `plik nie ma naglowka PDF`, zamiast zgłaszać fałszywy sukces.
+
 ### `printer.plt` nie tworzy PDF albo nie zmienia rozmiaru
 
-`printer.plt` to sterownik Windows printer, a nie Bentley PDF. Zależy od
-drukarki wybranej w Windows: może wysłać rysunek na ploter zamiast utworzyć
-plik PDF, a `PRINT XFORM`/`PRINT YFORM` może być ignorowane. Do dynamicznych
-rozmiarów PDF użyj `pdf.pltcfg`. Jeśli musisz użyć `printer.plt`, sprawdź, czy
-w Windows wybrana jest drukarka PDF i czy tworzy plik pod podaną nazwą.
+`printer.plt` to sterownik Windows printer, a nie Bentley PDF. Przy
+`PRINT DESTINATION PLOTFILE` nie tworzy prawdziwego PDF-a. Do zapisu PDF użyj
+`pdf.pltcfg`. `printer.plt` możesz nadal używać do zwykłego drukowania przez
+PDF24, poza tym makrem.
 
 ## Strona PDF ma standardowy rozmiar zamiast niestandardowego
 

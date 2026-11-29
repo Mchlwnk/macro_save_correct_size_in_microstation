@@ -23,9 +23,10 @@ Attribute VB_Name = "PrintCorrectSize"
 ' zaokraglana do dokladnego rozmiaru ISO. Pozostale rozmiary zachowuja
 ' zmierzona szerokosc i wysokosc.
 '
-' Makro korzysta ze sterownika z PDF_DRIVER (domyslnie printer.plt, opcjonalnie
-' pdf.pltcfg) i z udokumentowanych key-inow PRINT ..., wiec nie potrzeba
-' zewnetrznego PDF Creatora.
+' Makro korzysta ze sterownika z PDF_DRIVER (domyslnie pdf.pltcfg) i z
+' udokumentowanych key-inow PRINT .... Sterownik pdf.pltcfg tworzy prawdziwy
+' plik PDF. Sterownik printer.plt (Windows printer) nie nadaje sie do
+' zapisu PDF przez PRINT DESTINATION PLOTFILE.
 '
 ' Cel: MicroStation V8i (SELECTseries), VBA 6/7.
 '==============================================================================
@@ -38,9 +39,10 @@ Option Explicit
 
 Private Const MACRO_VERSION As String = "2.1 (2026-11-29)"
 
-' Sterownik wydruku. U nas w pracy: printer.plt. Plik jest szukany przez
-' MS_PLTCFG_PATH albo podana sciezka. Mozesz zmienic na pdf.pltcfg.
-Private Const PDF_DRIVER As String = "printer.plt"
+' Sterownik wydruku. pdf.pltcfg to sterownik Bentley PDF i tylko on daje
+' prawdziwy plik PDF przez PRINT DESTINATION PLOTFILE. Plik jest szukany
+' przez MS_PLTCFG_PATH albo podana sciezka.
+Private Const PDF_DRIVER As String = "pdf.pltcfg"
 
 ' Sprawdz, czy PDF_DRIVER istnieje, zanim makro zacznie dzialac na rysunku.
 ' Ustaw False, jesli sterownik jest znajdowany przez sciezke spoza
@@ -1658,6 +1660,27 @@ Private Function DefineFenceForPage(ByVal m As ModelReference, ByRef b As BBox) 
     DefineFenceForPage = True
 End Function
 
+Private Function IsPdfFile(ByVal path As String) As Boolean
+    Dim f As Integer
+    Dim sig As String
+
+    IsPdfFile = False
+    f = 0
+
+    On Error GoTo cleanUp
+    f = FreeFile
+    Open path For Binary Access Read As #f
+    sig = Input$(5, #f)
+    Close #f
+    f = 0
+    IsPdfFile = (sig = "%PDF-")
+    Exit Function
+
+cleanUp:
+    If f <> 0 Then Close #f
+    Err.Clear
+End Function
+
 Private Function WaitForPdf(ByVal path As String, ByVal timeoutSec As Long) As Boolean
     Dim started As Double
     Dim lastSize As Double
@@ -1687,9 +1710,13 @@ Private Function WaitForPdf(ByVal path As String, ByVal timeoutSec As Long) As B
                     lastSize = sizeNow
                 End If
 
-                ' Rozmiar pliku bez zmian przez ~0,6 s -> zakladamy, ze PDF jest gotowy.
+                ' Rozmiar pliku bez zmian przez ~0,6 s -> plik jest gotowy.
                 If stableCount >= 3 Then
-                    WaitForPdf = True
+                    If IsPdfFile(path) Then
+                        WaitForPdf = True
+                    Else
+                        LogLine "  plik nie ma naglowka PDF: " & path
+                    End If
                     Exit Function
                 End If
             End If

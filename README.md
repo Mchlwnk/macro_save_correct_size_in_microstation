@@ -42,9 +42,9 @@ ramek na levelu, którego nazwa zawiera `RAMKA` — na przykład `M_RAMKA` albo
   zmierzony wymiar**.
 - Ustawia stronę PDF na wykrytą szerokość × wysokość, także dla nietypowych
   wymiarów, np. 350 × 500 mm.
-- Domyślnie korzysta ze sterownika `printer.plt` (Windows printer). Można
-  ustawić `pdf.pltcfg`, jeśli sterownik firmowy nie obsługuje dynamicznego
-  rozmiaru papieru.
+- Domyślnie korzysta ze sterownika Bentley PDF `pdf.pltcfg`, który zapisuje
+  prawdziwy plik PDF. Domyślna drukarka Windows (np. PDF24) może pozostać
+  bez zmian — makro jej nie używa do tworzenia PDF-ów.
 - Zapisuje log `PrintCorrectSize_<dgn>[_<model>].log` z rozmiarami i wynikami.
 - Ma tryb podglądu, który tylko pokazuje wykryte rozmiary i nie tworzy PDF-ów.
 
@@ -53,12 +53,11 @@ ramek na levelu, którego nazwa zawiera `RAMKA` — na przykład `M_RAMKA` albo
 - MicroStation V8i (SELECTseries) z VBA.
 - Modele rysunkowe z ramką na levelu, którego nazwa zawiera `RAMKA`
   (`M_RAMKA`, ` _RAMKA`). Inne nazwy leveli można skonfigurować.
-- Sterownik wydruku ustawiony w `PDF_DRIVER`: domyślnie `printer.plt`, opcjonalnie
-  `pdf.pltcfg`. Sterownik musi być dostępny przez `MS_PLTCFG_PATH` albo podać
-  pełną ścieżkę.
-- Do dynamicznych rozmiarów papieru najlepszy jest sterownik Bentley PDF
-  (`pdf.pltcfg`). `printer.plt` to sterownik Windows printer i może ignorować
-  `PRINT XFORM`/`PRINT YFORM` oraz drukować na inną drukarkę niż PDF.
+- Sterownik wydruku ustawiony w `PDF_DRIVER`: domyślnie `pdf.pltcfg`. Sterownik
+  musi być dostępny przez `MS_PLTCFG_PATH` albo podać pełną ścieżkę.
+- `printer.plt` to sterownik Windows printer. Przy `PRINT DESTINATION PLOTFILE`
+  tworzy plik plotowania, a nie prawdziwy PDF — dlatego nie jest używany
+  domyślnie. Nadal można go wybrać do zwykłego drukowania na PDF24.
 
 ## Instalacja
 
@@ -210,7 +209,7 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
 
 | Stała | Domyślnie | Znaczenie |
 |---|---|---|
-| `PDF_DRIVER` | `printer.plt` | Sterownik wydruku; `pdf.pltcfg` dla dynamicznych rozmiarów PDF. |
+| `PDF_DRIVER` | `pdf.pltcfg` | Sterownik Bentley PDF tworzący prawdziwe PDF-y. |
 | `CHECK_PDF_DRIVER` | `True` | Sprawdź sterownik; przy braku makro pyta, czy kontynuować. |
 | `PRINT_ONLY_ACTIVE_MODEL` | `True` | `Main` drukuje tylko aktywny model; `MainAll` zawsze wszystkie. |
 | `OUTPUT_SUBFOLDER` | `PDF` | Podfolder na PDF-y; `""` zapisuje obok DGN. |
@@ -244,9 +243,12 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
 - A4 i A3 są zaokrąglane do dokładnych wymiarów ISO, jeśli zmierzona ramka
   odbiega o maksymalnie 5 mm na każdym boku. Inne rozmiary, w tym A0–A2 i B,
   zachowują rzeczywisty zmierzony wymiar.
-- Przy `printer.plt` dynamiczny rozmiar papieru może nie działać, bo to
-  sterownik Windows printer. Jeśli PDF-y wychodzą w jednym rozmiarze, użyj
-  `pdf.pltcfg`.
+- `printer.plt` (Windows printer) nie tworzy poprawnego PDF-a przez
+  `PRINT DESTINATION PLOTFILE`. Do PDF-ów używaj `pdf.pltcfg`; domyślna
+  drukarka Windows może zostać ustawiona na PDF24.
+- Jeśli `pdf.pltcfg` nie przyjmuje niestandardowego X/Y, włącz
+  **Print > Settings > Preferences > Allow paper size editing** albo ustaw
+  `MS_PLTDLG_ALLOW_FORM_SIZE_EDIT = 1`.
 - Sterownik PDF może dodać własne niewielkie marginesy, więc rysunek może być
   minimalnie mniejszy od strony.
 - Niestandardowe rozmiary zależą od możliwości edycji papieru w sterowniku.
@@ -294,7 +296,7 @@ Test obejmuje 13 sprawdzeń:
   i polskie znaki diakrytyczne.
 
 SelfTest **nie sprawdza** skanowania DGN, wykrywania ramek, fence'a,
-sterownika `printer.plt`, key-inów `PRINT` ani tego, czy PDF powstał
+sterownika `pdf.pltcfg`, key-inów `PRINT` ani tego, czy PDF powstał
 w dobrym rozmiarze. To trzeba potwierdzić na kopii rysunku.
 
 ### 2. Test na kopii DGN
@@ -346,8 +348,9 @@ Zobacz [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 
 Szybka lista:
 
-- Brak PDF-a lub `BLAD` w logu: sprawdź, czy `PDF_DRIVER` (`printer.plt` albo
-  `pdf.pltcfg`) jest dostępny, a `MS_PLTCFG_PATH` wskazuje jego folder.
+- Brak PDF-a, `BLAD` w logu albo PDF, którego Acrobat nie otwiera: sprawdź,
+  czy `PDF_DRIVER` to `pdf.pltcfg` i czy plik jest dostępny przez
+  `MS_PLTCFG_PATH`. `printer.plt` nie tworzy poprawnego PDF-a.
 - Zły rozmiar strony: uruchom `Preview`, sprawdź źródło w nawiasach i w razie
   potrzeby zaznacz obrys strony przed uruchomieniem makra.
 - Dodatkowe PDF-y: w DGN są modele, których nie chcesz drukować. Usuń je,
