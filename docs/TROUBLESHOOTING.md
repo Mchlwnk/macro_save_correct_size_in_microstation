@@ -96,6 +96,16 @@ plotowania utworzony przez sterownik Windows printer.
 `pdf.pltcfg`. `printer.plt` możesz nadal używać do zwykłego drukowania przez
 PDF24, poza tym makrem.
 
+## PDF ma za grube linie i tekst
+
+To różnica map grubości między `printer.plt` a domyślnym `pdf.pltcfg`.
+`printer.plt` zaczyna od `0.130, 0.180, 0.250, 0.350 mm`, a domyślny
+`pdf.pltcfg` od `0.169, 0.375, 0.500, 0.625 mm`. Dlatego w PDF-ach z makra
+linie i tekst są wyraźnie grubsze.
+
+Gotowe wartości i sposób podmiany opisuje
+[`PDF_LINEWEIGHTS.md`](PDF_LINEWEIGHTS.md).
+
 ## Strona PDF ma standardowy rozmiar zamiast niestandardowego
 
 Makro ustawia papier key-inami:

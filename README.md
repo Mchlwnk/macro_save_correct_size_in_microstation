@@ -249,6 +249,8 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
 - Jeśli `pdf.pltcfg` nie przyjmuje niestandardowego X/Y, włącz
   **Print > Settings > Preferences > Allow paper size editing** albo ustaw
   `MS_PLTDLG_ALLOW_FORM_SIZE_EDIT = 1`.
+- Domyślny `pdf.pltcfg` ma grubsze linie niż `printer.plt`. Jak wyrównać
+  grubości linii i tekstu: [`docs/PDF_LINEWEIGHTS.md`](docs/PDF_LINEWEIGHTS.md).
 - Sterownik PDF może dodać własne niewielkie marginesy, więc rysunek może być
   minimalnie mniejszy od strony.
 - Niestandardowe rozmiary zależą od możliwości edycji papieru w sterowniku.
@@ -380,6 +382,7 @@ src/PrintCorrectSize.bas      źródło makra (import do projektu VBA)
 docs/INSTALL.md               pełna instrukcja instalacji
 docs/TEST_CHECKLIST.md        lista kontrolna testów na rysunkach
 docs/TROUBLESHOOTING.md       typowe problemy i rozwiązania
+docs/PDF_LINEWEIGHTS.md       grubość linii i tekstu w PDF
 README.md                     ten plik
 LICENSE                       licencja MIT
 ```
