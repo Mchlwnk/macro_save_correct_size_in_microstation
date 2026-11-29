@@ -1,16 +1,17 @@
 # PrintCorrectSize dla MicroStation V8i
 
-Makro VBA do MicroStation V8i, które zapisuje każdy model z aktywnego pliku
-DGN do **osobnego PDF-a z poprawnym rozmiarem strony**.
+Makro VBA do MicroStation V8i, które zapisuje model z aktywnego pliku DGN do
+**osobnego PDF-a z poprawnym rozmiarem strony**.
 
 Rozwiązuje typowy problem drukowania zbiorczego: gdy w projekcie są arkusze
 A4, A3 i o niestandardowych wymiarach, wybranie jednego rozmiaru papieru
 powoduje, że mniejsze arkusze są pomniejszone, a większe są obcinane. To makro
-mierzy ramkę w każdym modelu i ustawia rozmiar strony w PDF.
+mierzy ramkę w modelu i ustawia rozmiar strony w PDF.
 
-Podstawowy scenariusz: jeden plik DGN, wiele **modeli rysunkowych**, a każdy
-model ma własną ramkę na levelu, którego nazwa zawiera `RAMKA` — na przykład
-`M_RAMKA` albo ` _RAMKA`.
+Podstawowy scenariusz: jeden plik DGN ma model główny i dodatkowe modele
+z wycięciami oraz ramkami. Uruchamiasz makro w **aktywnym modelu** z ramką;
+makro nie przeskakuje do modelu głównego. Każdy model ma ramkę na levelu,
+którego nazwa zawiera `RAMKA` — na przykład `M_RAMKA` albo ` _RAMKA`.
 
 > **Status:** to jest wersja źródłowa do testów na prawdziwych rysunkach.
 > Najpierw sprawdź ją na kopii pliku DGN. Repozytorium celowo zawiera źródło
@@ -20,9 +21,11 @@ model ma własną ramkę na levelu, którego nazwa zawiera `RAMKA` — na przyk�
 
 ## Co robi makro
 
-- Drukuje wszystkie modele wybrane do wydruku z aktywnego DGN, każdy do
-  osobnego PDF-a.
+- Domyślnie drukuje **tylko aktywny model** do jednego PDF-a. Makro `MainAll`
+  drukuje wszystkie modele z DGN.
 - Mierzy ramkę na levelu `RAMKA` w modelach rysunkowych.
+- Jeśli leveli `RAMKA` jest więcej, wybiera największą zamkniętą ramkę.
+  Gdy ramki są z linii, wybiera level z największą sumą elementów.
 - Rozpoznaje rozmiar strony w tej kolejności:
   1. definicja arkusza w modelu arkusza (jeśli występuje),
   2. elementy na levelu ramki (`RAMKA`, `M_RAMKA`, ` _RAMKA`),
@@ -35,10 +38,10 @@ model ma własną ramkę na levelu, którego nazwa zawiera `RAMKA` — na przyk�
   zmierzony wymiar**.
 - Ustawia stronę PDF na wykrytą szerokość × wysokość, także dla nietypowych
   wymiarów, np. 350 × 500 mm.
-- Korzysta z wbudowanego sterownika Bentley PDF (`pdf.pltcfg`) i
-  udokumentowanych key-inów `PRINT ...`, więc nie trzeba instalować
-  zewnętrznego PDF Creatora.
-- Zapisuje log `PrintCorrectSize_<dgn>.log` z rozmiarami i wynikami.
+- Domyślnie korzysta ze sterownika `printer.plt` (Windows printer). Można
+  ustawić `pdf.pltcfg`, jeśli sterownik firmowy nie obsługuje dynamicznego
+  rozmiaru papieru.
+- Zapisuje log `PrintCorrectSize_<dgn>[_<model>].log` z rozmiarami i wynikami.
 - Ma tryb podglądu, który tylko pokazuje wykryte rozmiary i nie tworzy PDF-ów.
 
 ## Wymagania
@@ -46,10 +49,12 @@ model ma własną ramkę na levelu, którego nazwa zawiera `RAMKA` — na przyk�
 - MicroStation V8i (SELECTseries) z VBA.
 - Modele rysunkowe z ramką na levelu, którego nazwa zawiera `RAMKA`
   (`M_RAMKA`, ` _RAMKA`). Inne nazwy leveli można skonfigurować.
-- Standardowy sterownik Bentley PDF `pdf.pltcfg` dostępny przez
-  `MS_PLTCFG_PATH`.
-- Sterownik musi pozwalać na edycję rozmiaru papieru. Sterowniki Bentley PDF
-  zwykle to umożliwiają.
+- Sterownik wydruku ustawiony w `PDF_DRIVER`: domyślnie `printer.plt`, opcjonalnie
+  `pdf.pltcfg`. Sterownik musi być dostępny przez `MS_PLTCFG_PATH` albo podać
+  pełną ścieżkę.
+- Do dynamicznych rozmiarów papieru najlepszy jest sterownik Bentley PDF
+  (`pdf.pltcfg`). `printer.plt` to sterownik Windows printer i może ignorować
+  `PRINT XFORM`/`PRINT YFORM` oraz drukować na inną drukarkę niż PDF.
 
 ## Instalacja
 
@@ -61,8 +66,11 @@ model ma własną ramkę na levelu, którego nazwa zawiera `RAMKA` — na przyk�
    `...\Workspace\Standards\vba`.
 4. Otwórz edytor VBA i wybierz **File > Import File...**.
 5. Wskaż `PrintCorrectSize.bas`.
-6. Zapisz projekt VBA.
-7. Jeśli projekt nie jest załadowany, załaduj go w Project Managerze.
+6. Sprawdź nazwę modułu w Project Explorer. Powinna być `PrintCorrectSize`.
+   Jeśli jest `PrintCorrectSize1`, w projekcie był już stary moduł — usuń go
+   i zaimportuj plik ponownie albo użyj nazwy `PrintCorrectSize1` w key-inie.
+7. Zapisz projekt VBA.
+8. Jeśli projekt nie jest załadowany, załaduj go w Project Managerze.
 
 Jeśli zapiszesz projekt poza folderami z `MS_VBASEARCHDIRECTORIES`, przed
 uruchomieniem załaduj go ręcznie:
@@ -84,6 +92,12 @@ Pełna instrukcja, w tym alternatywne ścieżki i uruchamianie przez key-in:
    vba run [PrintCorrectSize]PrintCorrectSize.Preview
    ```
 
+   Jeśli moduł w Project Explorer nazywa się `PrintCorrectSize1`, użyj:
+
+   ```text
+   vba run [PrintCorrectSize]PrintCorrectSize1.Preview
+   ```
+
    Sprawdź listę modeli, wykryte rozmiary i źródło w nawiasach. Przykład
    wpisu:
 
@@ -93,13 +107,28 @@ Pełna instrukcja, w tym alternatywne ścieżki i uruchamianie przez key-in:
    03. Mapa_X   ->  350.0 x 500.0 mm  [LEVEL RAMKI]
    ```
 
-4. Uruchom główne makro:
+4. Uruchom główne makro w aktywnym modelu:
 
    ```text
    vba run [PrintCorrectSize]PrintCorrectSize.Main
    ```
 
-   Oba makra są też dostępne w **Utilities > Macros**.
+   Dla modułu `PrintCorrectSize1` użyj `[PrintCorrectSize]PrintCorrectSize1.Main`.
+
+   `Main` drukuje tylko aktywny model. Jeśli chcesz wydrukować wszystkie
+   modele z DGN:
+
+   ```text
+   vba run [PrintCorrectSize]PrintCorrectSize.MainAll
+   ```
+
+   Podgląd wszystkich modeli:
+
+   ```text
+   vba run [PrintCorrectSize]PrintCorrectSize.PreviewAllModels
+   ```
+
+   Wszystkie makra są też dostępne w **Utilities > Macros**.
 
 5. PDF-y trafiają do podfolderu `PDF` obok pliku DGN:
 
@@ -107,9 +136,10 @@ Pełna instrukcja, w tym alternatywne ścieżki i uruchamianie przez key-in:
    <nazwa-dgn>_<nazwa-modelu>.pdf
    ```
 
-   Jeśli drukowany jest tylko jeden model, nazwa to `<nazwa-dgn>.pdf`.
-   Spacje i znaki niedozwolone w nazwach plików Windows są zamieniane na `_`,
-   a polskie znaki diakrytyczne na litery bez ogonków (np. `Ł` → `L`).
+   Przy drukowaniu aktywnego modelu nazwa modelu jest zawsze dodawana, żeby
+   kolejne uruchomienia nie nadpisywały tego samego PDF-a. Spacje i znaki
+   niedozwolone w nazwach plików Windows są zamieniane na `_`, a polskie znaki
+   diakrytyczne na litery bez ogonków (np. `Ł` → `L`).
 
 ## Jak wykrywany jest rozmiar strony
 
@@ -124,19 +154,20 @@ Wygrywa pierwsza pasująca reguła:
 | 5 | `GRANICE` | Rozwiązanie awaryjne: extents wszystkich elementów graficznych. |
 
 Dla modelu rysunkowego z ramką na `M_RAMKA` albo ` _RAMKA` mierzona jest
-ramka i to jest strona. Makro bierze większego z dwóch kandydatów:
-największy zamknięty element na levelu ramki albo sumę elementów innych niż
-tekst z tego levelu. Dzięki temu zamknięta ramka wygrywa, a gdy ramka jest
-z linii — suma linii wygrywa z mniejszym blokiem tytułowym. Tekst i wymiary
-na levelu ramki są ignorowane, żeby notatki poza ramką nie powiększały strony.
+ramka i to jest strona. Makro zbiera ramki ze wszystkich leveli, których nazwa
+zawiera `RAMKA`, i wybiera największą zamkniętą ramkę. Gdy ramki są z linii,
+wybiera level z największą sumą elementów — nie sumuje różnych leveli, żeby
+strona nie objęła kilku ramek naraz. Tekst i wymiary na levelu ramki są
+ignorowane, żeby notatki poza ramką nie powiększały strony.
 
 Dla modelu arkusza (sheet model) rozmiar z MicroStation jest nadrzędny.
 Zaznaczenie jest tylko rozwiązaniem awaryjnym dla nietypowych modeli bez
 ramki: zaznacz obrys strony przed uruchomieniem makra.
 
-Domyślnie `PRINT_ONLY_SHEETS_IF_PRESENT` ma wartość `False`, więc drukowane
-są wszystkie modele, gdy nie ma modeli arkuszy. Jeśli w DGN są modele arkuszy i
-chcesz drukować tylko je, ustaw tę stałą na `True`.
+`PRINT_ONLY_SHEETS_IF_PRESENT` dotyczy `MainAll`/`PrintAllModels`. Domyślnie
+ma wartość `False`, więc `MainAll` drukuje wszystkie modele. Jeśli w DGN są
+modele arkuszy i chcesz drukować tylko je, ustaw tę stałą na `True`. `Main`
+i tak drukuje tylko aktywny model.
 
 ## Dopasowanie A4/A3
 
@@ -161,8 +192,9 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
 
 | Stała | Domyślnie | Znaczenie |
 |---|---|---|
-| `PDF_DRIVER` | `pdf.pltcfg` | Sterownik Bentley PDF. |
-| `CHECK_PDF_DRIVER` | `True` | Sprawdź, czy sterownik istnieje, przed drukowaniem. |
+| `PDF_DRIVER` | `printer.plt` | Sterownik wydruku; `pdf.pltcfg` dla dynamicznych rozmiarów PDF. |
+| `CHECK_PDF_DRIVER` | `True` | Sprawdź sterownik; przy braku makro pyta, czy kontynuować. |
+| `PRINT_ONLY_ACTIVE_MODEL` | `True` | `Main` drukuje tylko aktywny model; `MainAll` zawsze wszystkie. |
 | `OUTPUT_SUBFOLDER` | `PDF` | Podfolder na PDF-y; `""` zapisuje obok DGN. |
 | `BORDER_LEVEL_HINTS` | `RAMKA` | Fragmenty nazw leveli, oddzielone przecinkami, bez rozróżniania wielkości liter. Pasuje do `M_RAMKA` i ` _RAMKA`. |
 | `USE_SELECTION_AS_PAGE` | `True` | Użyj zaznaczenia, gdy nie znaleziono ramki. |
@@ -176,18 +208,24 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
 
 ## Ważne uwagi
 
-- Makro zmienia aktywny model i tworzy/usuwa fence w MicroStation. Zapisz
-  plik przed uruchomieniem.
+- Makro na czas drukowania aktywuje model(e) i tworzy/usuwa fence. Na końcu
+  wraca do modelu, który był aktywny przed uruchomieniem. Zapisz plik przed
+  uruchomieniem.
 - Makro nie modyfikuje istniejących elementów rysunku. Tworzy tylko tymczasowy fence i
   zmienia ustawienia druku.
 - Makro działa na aktywnym pliku DGN. Jeśli każdy obiekt to osobny plik DGN,
   uruchom makro w każdym pliku.
-- Domyślnie drukowane są **wszystkie modele**. Jeśli któryś model nie jest
-  obiektem do wydruku, będzie widoczny w podglądzie — usuń go, zmień nazwę
-  albo ustaw `PRINT_ONLY_SHEETS_IF_PRESENT`.
+- Domyślnie `Main` drukuje **tylko aktywny model** i nie przeskakuje do modelu
+  głównego. `MainAll` drukuje wszystkie modele.
+- Jeśli w modelu jest kilka ramek na różnych levelach `RAMKA`, wybierana jest
+  największa zamknięta ramka. Jeśli to nie ta ramka, ustaw dokładniejszy
+  `BORDER_LEVEL_HINTS` albo zaznacz właściwą ramkę i użyj zaznaczenia.
 - A4 i A3 są zaokrąglane do dokładnych wymiarów ISO, jeśli zmierzona ramka
   odbiega o maksymalnie 5 mm na każdym boku. Inne rozmiary, w tym A0–A2 i B,
   zachowują rzeczywisty zmierzony wymiar.
+- Przy `printer.plt` dynamiczny rozmiar papieru może nie działać, bo to
+  sterownik Windows printer. Jeśli PDF-y wychodzą w jednym rozmiarze, użyj
+  `pdf.pltcfg`.
 - Sterownik PDF może dodać własne niewielkie marginesy, więc rysunek może być
   minimalnie mniejszy od strony.
 - Niestandardowe rozmiary zależą od możliwości edycji papieru w sterowniku.
@@ -222,14 +260,15 @@ Zobacz [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 
 Szybka lista:
 
-- Brak PDF-a lub `BLAD` w logu: sprawdź, czy `pdf.pltcfg` jest zainstalowany,
-  a `MS_PLTCFG_PATH` wskazuje jego folder.
+- Brak PDF-a lub `BLAD` w logu: sprawdź, czy `PDF_DRIVER` (`printer.plt` albo
+  `pdf.pltcfg`) jest dostępny, a `MS_PLTCFG_PATH` wskazuje jego folder.
 - Zły rozmiar strony: uruchom `Preview`, sprawdź źródło w nawiasach i w razie
   potrzeby zaznacz obrys strony przed uruchomieniem makra.
 - Dodatkowe PDF-y: w DGN są modele, których nie chcesz drukować. Usuń je,
   zmień nazwy albo ustaw `PRINT_ONLY_SHEETS_IF_PRESENT`.
-- Nie ma makra: projekt nie jest załadowany albo nazwa projektu nie jest
-  `PrintCorrectSize`.
+- Nie ma makra: projekt nie jest załadowany, nazwa projektu nie jest
+  `PrintCorrectSize` albo moduł nazywa się `PrintCorrectSize1`. Wtedy użyj
+  `vba run [PrintCorrectSize]PrintCorrectSize1.Main` lub zmień nazwę modułu.
 - PDF jest otwarty w Acrobat/Reader: zamknij go przed ponownym uruchomieniem,
   bo starego pliku nie da się nadpisać.
 

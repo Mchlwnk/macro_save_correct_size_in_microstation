@@ -7,6 +7,9 @@
 - Sprawdź, czy moduł `PrintCorrectSize` został zaimportowany do tego projektu.
 - Jeśli zmieniłeś nazwę projektu, użyj jej w key-inie:
   `vba run [TwojaNazwa]PrintCorrectSize.Main`.
+- Sprawdź nazwę modułu w Project Explorer. Jeśli to `PrintCorrectSize1`,
+  użyj `vba run [PrintCorrectSize]PrintCorrectSize1.Main` albo usuń stary
+  moduł i zaimportuj plik ponownie.
 - Sprawdź, czy makra VBA nie są zablokowane w MicroStation.
 
 ## `vba run ...` mówi, że nie znaleziono makra
@@ -33,15 +36,16 @@ vba run [PrintCorrectSize]PrintCorrectSize.Main
 
 ## Nie powstaje PDF albo w logu jest `BLAD`
 
-1. Sprawdź, czy sterownik Bentley PDF jest zainstalowany: `pdf.pltcfg`.
+1. Sprawdź, czy sterownik z `PDF_DRIVER` jest zainstalowany: domyślnie
+   `printer.plt`, alternatywnie `pdf.pltcfg`.
 2. Sprawdź zmienną `MS_PLTCFG_PATH`. Powinna wskazywać folder ze sterownikiem.
-   Domyślnie makro sprawdza to przed drukowaniem i nie zacznie, jeśli
-   sterownika nie znajdzie.
+   Domyślnie makro sprawdza to przed drukowaniem; jeśli nie znajdzie pliku,
+   zapyta, czy kontynuować (np. dla `.plt` w innym folderze).
 3. Otwórz okno druku ręcznie, wybierz sterownik Bentley PDF i spróbuj
    wydrukować jeden model. Jeśli to też nie działa, problem jest w sterowniku,
    nie w makrze.
 4. Sprawdź, czy folder `PDF` obok DGN jest zapisywalny.
-5. Sprawdź log `PrintCorrectSize_<dgn>.log` w folderze `PDF`.
+5. Sprawdź log `PrintCorrectSize_<dgn>[_<model>].log` w folderze `PDF`.
 6. Zamknij PDF w Acrobat/Reader przed ponownym uruchomieniem. Zablokowanego
    pliku nie da się nadpisać; w logu pojawi się
    `nie można usunąć starego PDF-a`.
@@ -52,6 +56,14 @@ modelach zwiększ `PDF_TIMEOUT_SEC` w źródle.
 Jeśli sterownik jest znajdowany przez nietypową ścieżkę, możesz ustawić
 `CHECK_PDF_DRIVER = False` w źródle, ale wtedy makro nie sprawdzi sterownika
 przed drukowaniem.
+
+### `printer.plt` nie tworzy PDF albo nie zmienia rozmiaru
+
+`printer.plt` to sterownik Windows printer, a nie Bentley PDF. Zależy od
+drukarki wybranej w Windows: może wysłać rysunek na ploter zamiast utworzyć
+plik PDF, a `PRINT XFORM`/`PRINT YFORM` może być ignorowane. Do dynamicznych
+rozmiarów PDF użyj `pdf.pltcfg`. Jeśli musisz użyć `printer.plt`, sprawdź, czy
+w Windows wybrana jest drukarka PDF i czy tworzy plik pod podaną nazwą.
 
 ## Strona PDF ma standardowy rozmiar zamiast niestandardowego
 
@@ -79,6 +91,36 @@ makrze na nazwę swojej kopii.
 Bardzo duża strona niestandardowa może też przekroczyć maksymalny rozmiar
 formularza sterownika. Wtedy sterownik może ograniczyć stronę albo odmówić
 wydruku.
+
+## Makro przeskakuje do modelu głównego
+
+Domyślnie `Main` powinien drukować tylko aktywny model. Jeśli makro nadal
+przeskakuje do modelu głównego:
+
+- sprawdź, czy uruchamiasz `Main`, a nie `MainAll`;
+- sprawdź, czy `PRINT_ONLY_ACTIVE_MODEL = True` w źródle;
+- upewnij się, że moduł nie jest starym `PrintCorrectSize1` — popraw nazwę
+  modułu w key-inie albo usuń stary moduł.
+
+`MainAll` celowo przechodzi przez wszystkie modele i może chwilowo aktywować
+model główny.
+
+## W modelu jest kilka leveli `RAMKA`
+
+Makro zbiera zamknięte ramki ze wszystkich leveli, których nazwa zawiera
+`RAMKA`, i wybiera największą. Jeśli ramki są z linii, wybiera level
+z największą sumą elementów. Nie sumuje już różnych leveli, więc strona nie
+obejmuje kilku ramek naraz.
+
+Jeśli wybrana ramka nie jest właściwa:
+
+- zawęź `BORDER_LEVEL_HINTS` do konkretnej nazwy levelu, np. `M_RAMKA`;
+- sprawdź w podglądzie, czy wybrana ramka ma właściwy rozmiar;
+- jeśli w modelu jest kilka niezależnych ramek, obecna wersja wybiera jedną
+  (największą) — nie tworzy osobnego PDF-a dla każdej ramki.
+
+Jeśli w jednym modelu ma powstać po jednym PDF-ie dla **każdej** ramki, to
+obecna wersja tego nie robi — potrzebny jest osobny tryb.
 
 ## Zły rozmiar strony
 
@@ -131,10 +173,8 @@ zaokrąglać inne rozmiary, dopisz je do `STANDARD_SIZES_TO_SNAP`, np.
 
 ## Powstają dodatkowe PDF-y
 
-Makro drukuje wszystkie modele wybrane do druku. Domyślnie
-`PRINT_ONLY_SHEETS_IF_PRESENT = False`, więc drukowane są wszystkie modele.
-
-Jeśli dostajesz PDF-y dla modeli, których nie chcesz drukować:
+`Main` drukuje tylko aktywny model. `MainAll` drukuje wszystkie modele.
+Jeśli `MainAll` daje PDF-y dla modeli, których nie chcesz drukować:
 
 - usuń lub zmień nazwy niechcianych modeli,
 - ustaw `PRINT_ONLY_SHEETS_IF_PRESENT = True`, jeśli w pliku są modele arkuszy i

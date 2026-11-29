@@ -4,9 +4,10 @@ Ta instrukcja dotyczy MicroStation V8i (SELECTseries). Makro jest plikiem
 źródłowym VBA `.bas`, który trzeba zaimportować do projektu VBA w MicroStation.
 Projekt jest zapisywany jako plik `.mvba`.
 
-Do drukowania potrzebny jest sterownik Bentley PDF `pdf.pltcfg` z włączoną
-możliwością edycji rozmiaru papieru. Makro sprawdza obecność sterownika przed
-rozpoczęciem.
+Domyślnie makro używa sterownika `printer.plt` (Windows printer). Jeśli
+sterownik nie obsługuje dynamicznego rozmiaru papieru, ustaw w źródle
+`PDF_DRIVER = "pdf.pltcfg"`. Makro sprawdza sterownik przed rozpoczęciem;
+jeśli nie znajdzie go w `MS_PLTCFG_PATH`, zapyta, czy kontynuować.
 
 ## 1. Przygotuj plik źródłowy
 
@@ -91,9 +92,12 @@ programu MicroStation). Projekt zostanie od razu utworzony i załadowany.
 4. Wskaż plik `PrintCorrectSize.bas`.
 5. Moduł `PrintCorrectSize` pojawi się w oknie Project Explorer.
 6. Jeśli moduł o tej nazwie już istnieje, najpierw usuń stary moduł, a potem
-   zaimportuj nowy plik.
-7. Zapisz projekt: **File > Save** (Ctrl+S).
-8. Zamknij edytor VBA. Jeśli MicroStation zapyta o zapis projektu, wybierz
+   zaimportuj nowy plik. Jeśli VBA utworzył `PrintCorrectSize1`, to znaczy, że
+   stary moduł nadal istnieje — usuń go i zaimportuj plik ponownie.
+7. Sprawdź nazwę modułu. Key-iny w tej instrukcji zakładają
+   `PrintCorrectSize`; dla `PrintCorrectSize1` użyj tej nazwy w key-inie.
+8. Zapisz projekt: **File > Save** (Ctrl+S).
+9. Zamknij edytor VBA. Jeśli MicroStation zapyta o zapis projektu, wybierz
    **Yes**.
 
 Nazwa modułu jest ustawiona w pliku przez `Attribute VB_Name =
@@ -129,6 +133,9 @@ Cudzysłowy są potrzebne, gdy ścieżka zawiera spacje.
 
 ## 6. Uruchom makro
 
+> Jeśli moduł w Project Explorer nazywa się `PrintCorrectSize1`, w każdym
+> key-inie poniżej zamień `PrintCorrectSize.` na `PrintCorrectSize1.`.
+
 ### SelfTest — sprawdzenie logiki
 
 Najpierw uruchom test wbudowany. Nie wymaga otwartego DGN i niczego nie
@@ -162,30 +169,40 @@ przed uruchomieniem.
 
 ### Właściwy druk
 
-Gdy podgląd wygląda dobrze:
+Gdy podgląd wygląda dobrze, uruchom drukowanie **aktywnego modelu**:
 
 ```text
 vba run [PrintCorrectSize]PrintCorrectSize.Main
 ```
 
-Możesz też uruchomić oba makra z okna **Utilities > Macros**.
+Aby wydrukować wszystkie modele z DGN:
+
+```text
+vba run [PrintCorrectSize]PrintCorrectSize.MainAll
+```
+
+Możesz też uruchomić te makra z okna **Utilities > Macros**.
 
 ## 7. Pierwszy test na kopii DGN
 
 1. Otwórz **kopię** prawdziwego pliku DGN, nie oryginał.
 2. Zapisz plik.
-3. Uruchom `Preview`.
-4. Sprawdź:
+3. Przełącz się na model z wycięciami/ramką, który chcesz wydrukować.
+4. Uruchom `Preview`. Powinien pokazać tylko ten aktywny model, bez
+   przeskakiwania do modelu głównego.
+5. Sprawdź:
    - czy lista modeli się zgadza,
-   - czy każdy model ma właściwy rozmiar,
+   - czy model ma właściwy rozmiar,
    - czy źródło w nawiasach ma sens.
-5. Uruchom `Main`.
-6. Otwórz PDF-y z podfolderu `PDF` i sprawdź:
+6. Uruchom `Main`.
+7. Otwórz PDF-y z podfolderu `PDF` i sprawdź:
    - rozmiar strony w **File > Properties**,
    - czy nic nie jest obcięte,
    - czy rysunek wypełnia stronę,
    - czy linie, tekst i referencje wyglądają poprawnie.
-7. Sprawdź log `PrintCorrectSize_<dgn>.log` w folderze `PDF`.
+8. Sprawdź log `PrintCorrectSize_<dgn>[_<model>].log` w folderze `PDF`.
+9. Powtórz test dla innego modelu. PDF-y nie powinny się nadpisywać, bo nazwa
+   modelu jest dodawana do nazwy pliku.
 
 Pełna lista kontrolna: [`TEST_CHECKLIST.md`](TEST_CHECKLIST.md).
 
@@ -200,8 +217,10 @@ Pełna lista kontrolna: [`TEST_CHECKLIST.md`](TEST_CHECKLIST.md).
   `vba run [MojaNazwa]PrintCorrectSize.Main`.
 - **Import się nie udaje** — usuń stary moduł `PrintCorrectSize` z projektu i
   zaimportuj plik ponownie.
-- **Brak sterownika PDF** — makro sprawdza `pdf.pltcfg` przez
-  `MS_PLTCFG_PATH`. Szczegóły: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
+- **Moduł nazywa się `PrintCorrectSize1`** — w projekcie był już stary moduł.
+  Usuń go i zaimportuj plik ponownie albo użyj `PrintCorrectSize1` w key-inie.
+- **Brak sterownika** — makro sprawdza `PDF_DRIVER` (domyślnie `printer.plt`)
+  przez `MS_PLTCFG_PATH`. Szczegóły: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
 
 ## 9. Aktualizacja makra
 

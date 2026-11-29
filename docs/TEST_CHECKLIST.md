@@ -8,10 +8,13 @@ na produkcyjnych rysunkach.
 - [ ] Pracuj na **kopii** prawdziwego pliku DGN.
 - [ ] Zapisz plik.
 - [ ] Zapisz sobie oczekiwane rozmiary arkuszy dla każdego modelu.
-- [ ] Sprawdź, czy sterownik Bentley PDF `pdf.pltcfg` jest zainstalowany.
+- [ ] Sprawdź, czy sterownik z `PDF_DRIVER` jest zainstalowany
+      (domyślnie `printer.plt`, alternatywnie `pdf.pltcfg`).
 - [ ] Sprawdź, czy `MS_PLTCFG_PATH` wskazuje folder ze sterownikiem.
 - [ ] Sprawdź, czy sterownik pozwala na edycję rozmiaru papieru.
 - [ ] Sprawdź, czy ramki są na levelach `M_RAMKA` albo ` _RAMKA`.
+- [ ] Sprawdź, czy moduł nazywa się `PrintCorrectSize`, a nie
+      `PrintCorrectSize1`.
 
 ## SelfTest
 
@@ -21,7 +24,12 @@ na produkcyjnych rysunkach.
 
 ## Podgląd
 
+- [ ] Otwórz model z wycięciami/ramką.
 - [ ] Uruchom `PrintCorrectSize.Preview`.
+- [ ] Podgląd pokazuje **tylko aktywny model**, bez przeskoku do modelu
+      głównego.
+- [ ] Uruchom `PrintCorrectSize.MainAll` tylko jeśli naprawdę chcesz wszystkie
+      modele.
 - [ ] Każdy oczekiwany model jest na liście.
 - [ ] Nie ma modeli-źródeł, których nie chcesz drukować.
 - [ ] Wykryte rozmiary zgadzają się z rzeczywistymi ramkami (z dokładnością
@@ -32,10 +40,11 @@ na produkcyjnych rysunkach.
 
 ## Druk
 
-- [ ] Uruchom `PrintCorrectSize.Main`.
+- [ ] Uruchom `PrintCorrectSize.Main` w aktywnym modelu.
 - [ ] Potwierdź listę modeli.
+- [ ] Makro nie przeskakuje do modelu głównego.
 - [ ] Makro kończy się bez okna błędu.
-- [ ] W folderze `PDF` jest log `PrintCorrectSize_<dgn>.log`.
+- [ ] W folderze `PDF` jest log `PrintCorrectSize_<dgn>[_<model>].log`.
 - [ ] Log pokazuje `OK` dla każdego oczekiwanego modelu.
 
 ## Weryfikacja PDF
@@ -60,7 +69,10 @@ Dla każdego PDF-a:
 - [ ] Ramka niestandardowa, np. 350 × 500 mm.
 - [ ] Ramka na `M_RAMKA`.
 - [ ] Ramka na ` _RAMKA` (z początkową spacją).
+- [ ] Kilka leveli `RAMKA` w jednym modelu — wybrana jest właściwa ramka.
 - [ ] Ramka z linii, nie z zamkniętego kształtu.
+- [ ] Kilka ramek w jednym modelu — potwierdź, czy ma powstać jeden PDF
+      (największa ramka), czy po jednym na ramkę.
 - [ ] Ramka z tekstem lub wymiarem poza obrysem — strona nie może się
       powiększyć.
 - [ ] Model bez ramki, z zaznaczeniem elementów strony.

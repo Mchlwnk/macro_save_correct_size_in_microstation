@@ -20,9 +20,9 @@ Attribute VB_Name = "PrintCorrectSize"
 ' zaokraglana do dokladnego rozmiaru ISO. Pozostale rozmiary zachowuja
 ' zmierzona szerokosc i wysokosc.
 '
-' Makro korzysta z wbudowanego sterownika Bentley PDF (pdf.pltcfg) i z
-' udokumentowanych key-inow PRINT ..., wiec nie potrzeba zewnetrznego
-' PDF Creatora.
+' Makro korzysta ze sterownika z PDF_DRIVER (domyslnie printer.plt, opcjonalnie
+' pdf.pltcfg) i z udokumentowanych key-inow PRINT ..., wiec nie potrzeba
+' zewnetrznego PDF Creatora.
 '
 ' Cel: MicroStation V8i (SELECTseries), VBA 6/7.
 '==============================================================================
@@ -33,8 +33,9 @@ Option Explicit
 ' Ustawienia do edycji przez uzytkownika
 '------------------------------------------------------------------------------
 
-' Sterownik Bentley PDF. Plik jest szukany przez MS_PLTCFG_PATH.
-Private Const PDF_DRIVER As String = "pdf.pltcfg"
+' Sterownik wydruku. U nas w pracy: printer.plt. Plik jest szukany przez
+' MS_PLTCFG_PATH albo podana sciezka. Mozesz zmienic na pdf.pltcfg.
+Private Const PDF_DRIVER As String = "printer.plt"
 
 ' Sprawdz, czy PDF_DRIVER istnieje, zanim makro zacznie dzialac na rysunku.
 ' Ustaw False, jesli sterownik jest znajdowany przez sciezke spoza
@@ -58,6 +59,11 @@ Private Const USE_SELECTION_AS_PAGE As Boolean = True
 ' Domyslnie False, bo to makro jest przeznaczone dla modeli rysunkowych,
 ' z ktorych kazdy ma wlasna ramke.
 Private Const PRINT_ONLY_SHEETS_IF_PRESENT As Boolean = False
+
+' Domyslnie drukuj tylko model, ktory jest aktualnie aktywny. To wazne, gdy
+' DGN ma model glowny i dodatkowe modele z wycieciami/ramkami. Ustaw False,
+' jesli Main ma drukowac wszystkie modele.
+Private Const PRINT_ONLY_ACTIVE_MODEL As Boolean = True
 
 ' Rozmiary standardowe, ktore sa zaokraglane do dokladnego wymiaru ISO.
 ' Tylko te nazwy sa zaokraglane; pozostale rozmiary zachowuja zmierzona
@@ -101,14 +107,22 @@ End Type
 
 Private m_fso As Object
 Private m_logPath As String
+Private m_printAllModels As Boolean
 
 '==============================================================================
 ' Publiczne punkty wejscia
 '==============================================================================
 
-' Glowne wejscie. Drukuje wszystkie modele z aktywnego DGN do osobnych PDF-ow.
+' Glowne wejscie. Drukuje aktywny model (albo wszystkie modele, jesli
+' PRINT_ONLY_ACTIVE_MODEL = False).
 Public Sub Main()
     PrintCorrectSize
+End Sub
+
+' Drukuje wszystkie modele z aktywnego DGN, niezaleznie od ustawienia
+' PRINT_ONLY_ACTIVE_MODEL.
+Public Sub MainAll()
+    PrintAllModels
 End Sub
 
 ' Pokazuje, co zostaloby wydrukowane, bez tworzenia PDF-ow.
@@ -217,8 +231,19 @@ Private Sub CheckSnap(ByVal testName As String, ByVal wMM As Double, ByVal hMM A
     End If
 End Sub
 
-' Drukuje wszystkie modele z aktywnego DGN do osobnych PDF-ow.
+' Drukuje aktywny model (domyslnie) albo wszystkie modele.
 Public Sub PrintCorrectSize()
+    m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL
+    PrintCorrectSizeInternal
+End Sub
+
+' Drukuje wszystkie modele z aktywnego DGN.
+Public Sub PrintAllModels()
+    m_printAllModels = True
+    PrintCorrectSizeInternal
+End Sub
+
+Private Sub PrintCorrectSizeInternal()
     Dim df As DesignFile
     Dim models As ModelReferences
     Dim originalModel As ModelReference
@@ -231,6 +256,7 @@ Public Sub PrintCorrectSize()
     Dim i As Long
     Dim n As Long
     Dim outFolder As String
+    Dim logBase As String
     Dim driverArg As String
     Dim summary As String
     Dim result As String
@@ -267,12 +293,11 @@ Public Sub PrintCorrectSize()
 
     If CHECK_PDF_DRIVER Then
         If Not PrintDriverExists(PDF_DRIVER) Then
-            MsgBox "Nie znaleziono sterownika Bentley PDF '" & PDF_DRIVER & "'." & vbCrLf & vbCrLf & _
-                   "Sprawdz, czy sterownik jest zainstalowany i czy MS_PLTCFG_PATH " & _
-                   "wskazuje jego folder. Mozesz zmienic PDF_DRIVER na poczatku makra " & _
-                   "albo ustawic CHECK_PDF_DRIVER na False.", _
-                   vbExclamation, "PrintCorrectSize"
-            Exit Sub
+            If MsgBox("Nie znaleziono sterownika '" & PDF_DRIVER & "' w MS_PLTCFG_PATH." & vbCrLf & vbCrLf & _
+                      "MicroStation moze go jednak znalezc w innym miejscu (np. dla plikow .plt)." & vbCrLf & _
+                      "Kontynuowac?", vbYesNo + vbQuestion, "PrintCorrectSize") <> vbYes Then
+                Exit Sub
+            End If
         End If
     End If
 
@@ -286,8 +311,11 @@ Public Sub PrintCorrectSize()
 
     m_logPath = ""
     If WRITE_LOG Then
-        m_logPath = m_fso.BuildPath(outFolder, _
-                    "PrintCorrectSize_" & SanitizeFileName(m_fso.GetBaseName(df.FullName)) & ".log")
+        logBase = "PrintCorrectSize_" & SanitizeFileName(m_fso.GetBaseName(df.FullName))
+        If Not m_printAllModels Then
+            logBase = logBase & "_" & SanitizeFileName(ActiveModelReference.Name)
+        End If
+        m_logPath = m_fso.BuildPath(outFolder, logBase & ".log")
         On Error Resume Next
         m_fso.CreateTextFile m_logPath, True, True
         On Error GoTo 0
@@ -295,7 +323,7 @@ Public Sub PrintCorrectSize()
     End If
 
     Set originalModel = ActiveModelReference
-    BuildPrintList models, printModels, n
+    BuildPrintList models, printModels, n, m_printAllModels
 
     If n = 0 Then
         MsgBox "Nie znaleziono modeli do wydruku.", vbExclamation, "PrintCorrectSize"
@@ -314,7 +342,7 @@ Public Sub PrintCorrectSize()
         names(i - 1) = m.Name
         GetPageInfo m, pi
         infos(i - 1) = pi
-        paths(i - 1) = MakePdfPath(df, m, n, outFolder)
+        paths(i - 1) = MakePdfPath(df, m, n, outFolder, (n > 1) Or (Not m_printAllModels))
     Next i
     originalModel.Activate
 
@@ -395,7 +423,7 @@ Public Sub PrintCorrectSize()
 
     If failCount > 0 Then
         result = result & vbCrLf & vbCrLf & _
-                 "Sprawdz log PrintCorrectSize i upewnij sie, ze sterownik Bentley PDF " & _
+                 "Sprawdz log PrintCorrectSize i upewnij sie, ze sterownik wydruku " & _
                  "(" & PDF_DRIVER & ") jest zainstalowany i pozwala edytowac rozmiar papieru."
     End If
 
@@ -404,6 +432,17 @@ End Sub
 
 ' Pokazuje wykryte rozmiary stron bez drukowania.
 Public Sub PreviewCorrectSize()
+    m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL
+    PreviewCorrectSizeInternal
+End Sub
+
+' Pokazuje wszystkie modele bez drukowania.
+Public Sub PreviewAllModels()
+    m_printAllModels = True
+    PreviewCorrectSizeInternal
+End Sub
+
+Private Sub PreviewCorrectSizeInternal()
     Dim df As DesignFile
     Dim models As ModelReferences
     Dim printModels() As ModelReference
@@ -427,7 +466,7 @@ Public Sub PreviewCorrectSize()
     End If
 
     Set originalModel = ActiveModelReference
-    BuildPrintList models, printModels, n
+    BuildPrintList models, printModels, n, m_printAllModels
 
     If n = 0 Then
         MsgBox "Nie znaleziono modeli do wydruku.", vbExclamation, "PrintCorrectSize"
@@ -465,9 +504,17 @@ End Sub
 '==============================================================================
 
 Private Sub BuildPrintList(ByVal models As ModelReferences, _
-                           ByRef result() As ModelReference, ByRef count As Long)
+                           ByRef result() As ModelReference, ByRef count As Long, _
+                           ByVal printAll As Boolean)
     Dim hasSheet As Boolean
     Dim i As Long
+
+    If Not printAll Then
+        ReDim result(0 To 0)
+        Set result(0) = ActiveModelReference
+        count = 1
+        Exit Sub
+    End If
 
     hasSheet = False
     For i = 1 To models.Count
@@ -606,19 +653,31 @@ Private Function BBoxFromEnumerator(ByVal ee As ElementEnumerator) As BBox
     Dim el As Element
     Dim r As Range3d
 
+    If ee Is Nothing Then Exit Function
+
+    On Error Resume Next
     Do While ee.MoveNext
+        Err.Clear
         Set el = ee.Current
-        If el.IsGraphical Then
-            r = el.Range(False)
-            BBoxAdd b, r
+        If Err.Number = 0 Then
+            If el.IsGraphical Then
+                r = el.Range(False)
+                If Err.Number = 0 Then
+                    BBoxAdd b, r
+                End If
+            End If
         End If
+        Err.Clear
     Loop
+    On Error GoTo 0
+    Err.Clear
 
     BBoxFromEnumerator = b
 End Function
 
 Private Function BBoxFromBorderLevels(ByVal m As ModelReference) As BBox
-    Dim allOnLevels As BBox
+    Const MAX_FRAME_LEVELS As Long = 64
+
     Dim closedBest As BBox
     Dim bestArea As Double
     Dim area As Double
@@ -626,58 +685,128 @@ Private Function BBoxFromBorderLevels(ByVal m As ModelReference) As BBox
     Dim el As Element
     Dim r As Range3d
     Dim levelName As String
+    Dim levelNames(0 To 63) As String
+    Dim levelBoxes(0 To 63) As BBox
+    Dim levelCount As Long
+    Dim levelIndex As Long
+    Dim i As Long
+    Dim isClosed As Boolean
+    Dim skipForUnion As Boolean
+    Dim bestLevelBox As BBox
+    Dim tempBox As BBox
 
     bestArea = 0#
+    levelCount = 0
+
+    On Error Resume Next
+    Err.Clear
     Set ee = m.Scan(Nothing)
+    If Err.Number <> 0 Then
+        Err.Clear
+        Exit Function
+    End If
+    If ee Is Nothing Then Exit Function
+
     Do While ee.MoveNext
+        Err.Clear
         Set el = ee.Current
-        If el.IsGraphical Then
-            levelName = ""
-            On Error Resume Next
-            Err.Clear
-            levelName = el.Level.Name
-            On Error GoTo 0
-            Err.Clear
+        If Err.Number = 0 Then
+            If el.IsGraphical Then
+                levelName = ""
+                levelName = el.Level.Name
+                If Err.Number = 0 Then
+                    If MatchesAny(levelName, BORDER_LEVEL_HINTS) Then
+                        r = el.Range(False)
+                        If Err.Number = 0 Then
+                            levelIndex = -1
+                            If levelCount > 0 Then
+                                For i = 0 To levelCount - 1
+                                    If StrComp(levelNames(i), levelName, vbTextCompare) = 0 Then
+                                        levelIndex = i
+                                        Exit For
+                                    End If
+                                Next i
+                            End If
 
-            If MatchesAny(levelName, BORDER_LEVEL_HINTS) Then
-                r = el.Range(False)
+                            If levelIndex < 0 Then
+                                If levelCount < MAX_FRAME_LEVELS Then
+                                    levelIndex = levelCount
+                                    levelCount = levelCount + 1
+                                    levelNames(levelIndex) = levelName
+                                    BBoxInit tempBox
+                                    levelBoxes(levelIndex) = tempBox
+                                Else
+                                    levelIndex = -1
+                                End If
+                            End If
 
-                ' Tekst i wymiary na levelu ramki nie moga powiekszac strony.
-                ' To zwykle notatki umieszczone poza ramka.
-                If Not el.IsTextElement And Not el.IsTextNodeElement And _
-                   Not el.IsDimensionElement Then
-                    BBoxAdd allOnLevels, r
-                End If
+                            If levelIndex >= 0 Then
+                                ' Tekst i wymiary na levelu ramki nie moga
+                                ' powiekszac strony.
+                                skipForUnion = False
+                                If el.IsTextElement Then skipForUnion = True
+                                If el.IsTextNodeElement Then skipForUnion = True
+                                If el.IsDimensionElement Then skipForUnion = True
+                                If Err.Number <> 0 Then
+                                    Err.Clear
+                                    skipForUnion = False
+                                End If
 
-                ' Preferuj najwiekszy zamkniety element (ksztalt ramki) nad
-                ' suma wszystkiego na levelu. To ignoruje notatki i inne
-                ' elementy, ktore przypadkowo sa na levelu ramki.
-                If el.IsClosedElement Then
-                    area = (r.High.X - r.Low.X) * (r.High.Y - r.Low.Y)
-                    If area > bestArea Then
-                        bestArea = area
-                        BBoxInit closedBest
-                        BBoxAdd closedBest, r
+                                If Not skipForUnion Then
+                                    tempBox = levelBoxes(levelIndex)
+                                    BBoxAdd tempBox, r
+                                    levelBoxes(levelIndex) = tempBox
+                                End If
+
+                                isClosed = False
+                                isClosed = el.IsClosedElement
+                                If Err.Number <> 0 Then
+                                    Err.Clear
+                                    isClosed = False
+                                End If
+
+                                If isClosed Then
+                                    area = (r.High.X - r.Low.X) * (r.High.Y - r.Low.Y)
+                                    If area > bestArea Then
+                                        bestArea = area
+                                        BBoxInit closedBest
+                                        BBoxAdd closedBest, r
+                                    End If
+                                End If
+                            End If
+                        End If
                     End If
                 End If
             End If
         End If
+        Err.Clear
     Loop
+    On Error GoTo 0
+    Err.Clear
 
-    ' Wybierz wiekszy kandydat: ksztalt ramki albo suma elementow innych niz
-    ' tekst na levelu ramki. Zamknieta ramka zwykle wygrywa; gdy ramka jest
-    ' z linii, suma wygrywa z mniejszym zamknietym blokiem tytulowym.
-    If closedBest.Valid And allOnLevels.Valid Then
-        If BBoxArea(closedBest) > BBoxArea(allOnLevels) Then
-            BBoxFromBorderLevels = closedBest
-        Else
-            BBoxFromBorderLevels = allOnLevels
-        End If
-    ElseIf closedBest.Valid Then
+    ' Jesli istnieje zamknieta ramka, wybierz najwieksza z wszystkich leveli
+    ' RAMKA. Nie sumuj wielu leveli, bo wtedy strona moze objac kilka ramek.
+    If closedBest.Valid Then
         BBoxFromBorderLevels = closedBest
-    Else
-        BBoxFromBorderLevels = allOnLevels
+        Exit Function
     End If
+
+    ' Gdy ramki sa z linii, wybierz level z najwieksza suma elementow.
+    bestArea = 0#
+    If levelCount > 0 Then
+        For i = 0 To levelCount - 1
+            tempBox = levelBoxes(i)
+            If tempBox.Valid Then
+                area = BBoxArea(tempBox)
+                If area > bestArea Then
+                    bestArea = area
+                    bestLevelBox = tempBox
+                End If
+            End If
+        Next i
+    End If
+
+    BBoxFromBorderLevels = bestLevelBox
 End Function
 
 Private Function BBoxArea(ByRef b As BBox) As Double
@@ -689,30 +818,52 @@ Private Function BBoxArea(ByRef b As BBox) As Double
 End Function
 
 Private Function BBoxFromLargestClosedElement(ByVal m As ModelReference) As BBox
-    Dim b As BBox
     Dim best As BBox
     Dim bestArea As Double
     Dim ee As ElementEnumerator
     Dim el As Element
     Dim r As Range3d
     Dim area As Double
+    Dim isClosed As Boolean
 
     bestArea = 0#
+    On Error Resume Next
+    Err.Clear
     Set ee = m.Scan(Nothing)
+    If Err.Number <> 0 Then
+        Err.Clear
+        Exit Function
+    End If
+    If ee Is Nothing Then Exit Function
+
     Do While ee.MoveNext
+        Err.Clear
         Set el = ee.Current
-        If el.IsGraphical Then
-            If el.IsClosedElement Then
-                r = el.Range(False)
-                area = (r.High.X - r.Low.X) * (r.High.Y - r.Low.Y)
-                If area > bestArea Then
-                    bestArea = area
-                    BBoxInit best
-                    BBoxAdd best, r
+        If Err.Number = 0 Then
+            If el.IsGraphical Then
+                isClosed = False
+                isClosed = el.IsClosedElement
+                If Err.Number <> 0 Then
+                    Err.Clear
+                    isClosed = False
+                End If
+                If isClosed Then
+                    r = el.Range(False)
+                    If Err.Number = 0 Then
+                        area = (r.High.X - r.Low.X) * (r.High.Y - r.Low.Y)
+                        If area > bestArea Then
+                            bestArea = area
+                            BBoxInit best
+                            BBoxAdd best, r
+                        End If
+                    End If
                 End If
             End If
         End If
+        Err.Clear
     Loop
+    On Error GoTo 0
+    Err.Clear
 
     BBoxFromLargestClosedElement = best
 End Function
@@ -723,14 +874,30 @@ Private Function BBoxFromAllElements(ByVal m As ModelReference) As BBox
     Dim el As Element
     Dim r As Range3d
 
+    On Error Resume Next
+    Err.Clear
     Set ee = m.Scan(Nothing)
+    If Err.Number <> 0 Then
+        Err.Clear
+        Exit Function
+    End If
+    If ee Is Nothing Then Exit Function
+
     Do While ee.MoveNext
+        Err.Clear
         Set el = ee.Current
-        If el.IsGraphical Then
-            r = el.Range(False)
-            BBoxAdd b, r
+        If Err.Number = 0 Then
+            If el.IsGraphical Then
+                r = el.Range(False)
+                If Err.Number = 0 Then
+                    BBoxAdd b, r
+                End If
+            End If
         End If
+        Err.Clear
     Loop
+    On Error GoTo 0
+    Err.Clear
 
     BBoxFromAllElements = b
 End Function
@@ -1170,16 +1337,17 @@ Private Function EnsureFolder(ByVal folder As String) As Boolean
 End Function
 
 Private Function MakePdfPath(ByVal df As DesignFile, ByVal m As ModelReference, _
-                             ByVal modelCount As Long, ByVal outFolder As String) As String
+                             ByVal modelCount As Long, ByVal outFolder As String, _
+                             ByVal includeModelName As Boolean) As String
     Dim baseName As String
     Dim fileName As String
 
     baseName = SanitizeFileName(m_fso.GetBaseName(df.FullName))
 
-    If modelCount = 1 Then
-        fileName = baseName & ".pdf"
-    Else
+    If includeModelName Then
         fileName = baseName & "_" & SanitizeFileName(m.Name) & ".pdf"
+    Else
+        fileName = baseName & ".pdf"
     End If
 
     MakePdfPath = m_fso.BuildPath(outFolder, fileName)
