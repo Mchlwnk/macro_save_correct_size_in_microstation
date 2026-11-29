@@ -248,21 +248,25 @@ Private Sub PrintCorrectSizeInternal()
     Dim models As ModelReferences
     Dim originalModel As ModelReference
     Dim printModels() As ModelReference
-    Dim infos() As PageInfo
+    Dim frames() As Element
+    Dim boxes() As BBox
+    Dim frameCount As Long
     Dim pi As PageInfo
-    Dim names() As String
-    Dim paths() As String
     Dim m As ModelReference
     Dim i As Long
+    Dim j As Long
     Dim n As Long
     Dim outFolder As String
     Dim logBase As String
     Dim driverArg As String
     Dim summary As String
+    Dim modelSummary As String
     Dim result As String
     Dim okCount As Long
     Dim failCount As Long
     Dim skipped As Long
+    Dim totalPages As Long
+    Dim pdfPath As String
     Dim answer As VbMsgBoxResult
 
     If Not Application.HasActiveDesignFile Then
@@ -330,44 +334,24 @@ Private Sub PrintCorrectSizeInternal()
         Exit Sub
     End If
 
-    ReDim infos(0 To n - 1)
-    ReDim names(0 To n - 1)
-    ReDim paths(0 To n - 1)
-
-    ' Skanuj modele. Aktywacja jest potrzebna dla zaznaczenia i dla pewnego
-    ' skanowania kazdego modelu w V8i.
+    ' Pierwszy przebieg: policz ramki i zbuduj raport.
+    summary = "Aktywny DGN: " & df.FullName & vbCrLf & _
+              "Folder wyjsciowy: " & outFolder & vbCrLf & vbCrLf
     For i = 1 To n
         Set m = printModels(i - 1)
         m.Activate
-        names(i - 1) = m.Name
-        GetPageInfo m, pi
-        infos(i - 1) = pi
-        paths(i - 1) = MakePdfPath(df, m, n, outFolder, (n > 1) Or (Not m_printAllModels))
+        modelSummary = BuildModelSummary(m, totalPages)
+        summary = summary & modelSummary & vbCrLf
     Next i
     originalModel.Activate
 
-    ' Zbuduj krotki raport i popros o potwierdzenie.
-    summary = "Aktywny DGN: " & df.FullName & vbCrLf & _
-              "Folder wyjsciowy: " & outFolder & vbCrLf & vbCrLf
+    If totalPages = 0 Then
+        MsgBox "Nie znaleziono stron do wydruku.", vbExclamation, "PrintCorrectSize"
+        Exit Sub
+    End If
 
-    For i = 0 To n - 1
-        If infos(i).Valid Then
-            summary = summary & Format$(i + 1, "00") & ". " & names(i) & _
-                      "  ->  " & Format$(infos(i).WidthMM, "0.0") & " x " & _
-                      Format$(infos(i).HeightMM, "0.0") & " mm  [" & infos(i).Source & "]"
-            If infos(i).Paper <> "WLASNY" Then
-                summary = summary & "  ->  " & infos(i).Paper & _
-                          " (zmierzono " & Format$(infos(i).MeasuredWidthMM, "0.0") & " x " & _
-                          Format$(infos(i).MeasuredHeightMM, "0.0") & " mm)"
-            End If
-            summary = summary & vbCrLf
-        Else
-            summary = summary & Format$(i + 1, "00") & ". " & names(i) & _
-                      "  ->  POMINIETY (brak geometrii)" & vbCrLf
-        End If
-    Next i
-
-    summary = summary & vbCrLf & "Utworzyc te pliki PDF?"
+    summary = summary & "Liczba PDF-ow: " & totalPages & vbCrLf & vbCrLf & _
+              "Utworzyc te pliki PDF?"
     answer = MsgBox(summary, vbOKCancel + vbInformation, "PrintCorrectSize")
     If answer <> vbOK Then Exit Sub
 
@@ -386,26 +370,44 @@ Private Sub PrintCorrectSizeInternal()
     LogLine "DGN: " & df.FullName
     LogLine "Sterownik: " & PDF_DRIVER
 
-    For i = 0 To n - 1
-        If infos(i).Valid Then
-            Set m = printModels(i)
-            m.Activate
+    ' Drugi przebieg: drukuj kazda ramke jako osobny PDF.
+    For i = 1 To n
+        Set m = printModels(i - 1)
+        m.Activate
 
-            If PrintOneModel(m, infos(i), paths(i)) Then
-                okCount = okCount + 1
-                LogLine "OK   " & names(i) & " | " & _
-                        Format$(infos(i).WidthMM, "0.0") & "x" & Format$(infos(i).HeightMM, "0.0") & _
-                        " mm | " & infos(i).Paper & " | zmierzono " & _
-                        Format$(infos(i).MeasuredWidthMM, "0.0") & "x" & _
-                        Format$(infos(i).MeasuredHeightMM, "0.0") & " mm | " & _
-                        infos(i).Source & " | " & paths(i)
-            Else
-                failCount = failCount + 1
-                LogLine "BLAD " & names(i) & " | " & paths(i)
-            End If
+        If CollectFrames(m, frames, boxes, frameCount) Then
+            For j = 0 To frameCount - 1
+                GetFramePageInfo m, boxes(j), pi
+                If pi.Valid Then
+                    pdfPath = MakeFramePdfPath(df, m, j + 1, frameCount, outFolder)
+                    If PrintOneFrame(m, pi, frames(j), pdfPath) Then
+                        okCount = okCount + 1
+                        LogLine "OK   " & m.Name & " / " & Format$(j + 1, "00") & " | " & _
+                                DescribePage(pi) & " | " & pdfPath
+                    Else
+                        failCount = failCount + 1
+                        LogLine "BLAD " & m.Name & " / " & Format$(j + 1, "00") & " | " & pdfPath
+                    End If
+                Else
+                    skipped = skipped + 1
+                    LogLine "POMINIETY " & m.Name & " / " & Format$(j + 1, "00")
+                End If
+            Next j
         Else
-            skipped = skipped + 1
-            LogLine "POMINIETY " & names(i)
+            GetPageInfo m, pi
+            If pi.Valid Then
+                pdfPath = MakePdfPath(df, m, 1, outFolder, True)
+                If PrintOneModel(m, pi, pdfPath) Then
+                    okCount = okCount + 1
+                    LogLine "OK   " & m.Name & " | " & DescribePage(pi) & " | " & pdfPath
+                Else
+                    failCount = failCount + 1
+                    LogLine "BLAD " & m.Name & " | " & pdfPath
+                End If
+            Else
+                skipped = skipped + 1
+                LogLine "POMINIETY " & m.Name
+            End If
         End If
     Next i
 
@@ -430,6 +432,7 @@ Private Sub PrintCorrectSizeInternal()
     MsgBox result, IIf(failCount > 0, vbExclamation, vbInformation), "PrintCorrectSize"
 End Sub
 
+
 ' Pokazuje wykryte rozmiary stron bez drukowania.
 Public Sub PreviewCorrectSize()
     m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL
@@ -448,9 +451,10 @@ Private Sub PreviewCorrectSizeInternal()
     Dim printModels() As ModelReference
     Dim m As ModelReference
     Dim originalModel As ModelReference
-    Dim pi As PageInfo
     Dim i As Long
     Dim n As Long
+    Dim totalPages As Long
+    Dim modelSummary As String
     Dim report As String
 
     If Not Application.HasActiveDesignFile Then
@@ -474,34 +478,18 @@ Private Sub PreviewCorrectSizeInternal()
     End If
 
     report = "Aktywny DGN: " & df.FullName & vbCrLf & vbCrLf
-
     For i = 1 To n
         Set m = printModels(i - 1)
         m.Activate
-        GetPageInfo m, pi
-
-        report = report & Format$(i, "00") & ". " & m.Name & vbCrLf
-        If pi.Valid Then
-            report = report & "     " & Format$(pi.WidthMM, "0.0") & " x " & _
-                     Format$(pi.HeightMM, "0.0") & " mm  [" & pi.Source & "]"
-            If pi.Paper <> "WLASNY" Then
-                report = report & "  ->  " & pi.Paper & _
-                         " (zmierzono " & Format$(pi.MeasuredWidthMM, "0.0") & " x " & _
-                         Format$(pi.MeasuredHeightMM, "0.0") & " mm)"
-            End If
-            report = report & vbCrLf
-        Else
-            report = report & "     POMINIETY - brak geometrii" & vbCrLf
-        End If
+        modelSummary = BuildModelSummary(m, totalPages)
+        report = report & modelSummary & vbCrLf
     Next i
     originalModel.Activate
 
+    report = report & "Liczba PDF-ow: " & totalPages
     MsgBox report, vbInformation, "PrintCorrectSize - podglad"
 End Sub
 
-'==============================================================================
-' Wybor modeli
-'==============================================================================
 
 Private Sub BuildPrintList(ByVal models As ModelReferences, _
                            ByRef result() As ModelReference, ByRef count As Long, _
@@ -1097,12 +1085,328 @@ End Function
 ' Drukowanie
 '==============================================================================
 
-Private Function PrintOneModel(ByVal m As ModelReference, ByRef pi As PageInfo, _
-                               ByVal pdfPath As String) As Boolean
+Private Function DescribePage(ByRef pi As PageInfo) As String
+    Dim s As String
+
+    If Not pi.Valid Then
+        DescribePage = "POMINIETY (brak geometrii)"
+        Exit Function
+    End If
+
+    s = Format$(pi.WidthMM, "0.0") & " x " & Format$(pi.HeightMM, "0.0") & _
+        " mm [" & pi.Source & "]"
+    If pi.Paper <> "WLASNY" Then
+        s = s & "  ->  " & pi.Paper & " (zmierzono " & _
+            Format$(pi.MeasuredWidthMM, "0.0") & " x " & _
+            Format$(pi.MeasuredHeightMM, "0.0") & " mm)"
+    End If
+
+    DescribePage = s
+End Function
+
+Private Sub GetFramePageInfo(ByVal m As ModelReference, ByRef b As BBox, ByRef pi As PageInfo)
+    SetPageSize pi, UORsToMM(m, b.MaxX - b.MinX), UORsToMM(m, b.MaxY - b.MinY), "LEVEL RAMKI"
+    pi.Box = b
+End Sub
+
+Private Function BuildModelSummary(ByVal m As ModelReference, ByRef pageCount As Long) As String
+    Dim frames() As Element
+    Dim boxes() As BBox
+    Dim frameCount As Long
+    Dim pi As PageInfo
+    Dim i As Long
+    Dim s As String
+
+    s = m.Name & ":" & vbCrLf
+
+    If CollectFrames(m, frames, boxes, frameCount) Then
+        For i = 0 To frameCount - 1
+            GetFramePageInfo m, boxes(i), pi
+            If pi.Valid Then pageCount = pageCount + 1
+            s = s & "  " & Format$(i + 1, "00") & ". " & DescribePage(pi) & vbCrLf
+        Next i
+    Else
+        GetPageInfo m, pi
+        If pi.Valid Then pageCount = pageCount + 1
+        s = s & "  01. " & DescribePage(pi) & vbCrLf
+    End If
+
+    BuildModelSummary = s
+End Function
+
+' Zbiera zamkniete ramki z leveli RAMKA. Kazda ramka to osobna strona/PDF.
+Private Function CollectFrames(ByVal m As ModelReference, _
+                               ByRef frames() As Element, ByRef boxes() As BBox, _
+                               ByRef count As Long) As Boolean
+    Const MAX_FRAMES As Long = 256
+
+    Dim rawEls(0 To 255) As Element
+    Dim rawBoxes(0 To 255) As BBox
+    Dim keep(0 To 255) As Boolean
+    Dim total As Long
+    Dim finalCount As Long
+    Dim i As Long
+    Dim j As Long
+    Dim ee As ElementEnumerator
+    Dim el As Element
+    Dim r As Range3d
+    Dim levelName As String
+    Dim isFrame As Boolean
+    Dim tmpEl As Element
+    Dim tmpBox As BBox
+
+    count = 0
+    ReDim frames(0 To 255)
+    ReDim boxes(0 To 255)
+
+    On Error Resume Next
+    Err.Clear
+    Set ee = m.Scan(Nothing)
+    If Err.Number <> 0 Then
+        Err.Clear
+        Exit Function
+    End If
+    If ee Is Nothing Then Exit Function
+
+    Do While ee.MoveNext
+        Err.Clear
+        Set el = ee.Current
+        If Err.Number = 0 Then
+            If el.IsGraphical Then
+                levelName = ""
+                levelName = el.Level.Name
+                If Err.Number = 0 Then
+                    If MatchesAny(levelName, BORDER_LEVEL_HINTS) Then
+                        isFrame = False
+                        isFrame = el.IsClosedElement
+                        If Err.Number <> 0 Then
+                            Err.Clear
+                            isFrame = False
+                        End If
+                        If Not isFrame Then
+                            isFrame = el.IsCellElement
+                            If Err.Number <> 0 Then
+                                Err.Clear
+                                isFrame = False
+                            End If
+                        End If
+                        If Not isFrame Then
+                            isFrame = el.IsSharedCellElement
+                            If Err.Number <> 0 Then
+                                Err.Clear
+                                isFrame = False
+                            End If
+                        End If
+
+                        If isFrame Then
+                            r = el.Range(False)
+                            If Err.Number = 0 Then
+                                If total < MAX_FRAMES Then
+                                    BBoxInit rawBoxes(total)
+                                    BBoxAdd rawBoxes(total), r
+                                    If rawBoxes(total).Valid Then
+                                        Set rawEls(total) = el
+                                        total = total + 1
+                                    End If
+                                End If
+                            End If
+                        End If
+                    End If
+                End If
+            End If
+        End If
+        Err.Clear
+    Loop
+    On Error GoTo 0
+    Err.Clear
+
+    If total = 0 Then Exit Function
+
+    For i = 0 To total - 1
+        keep(i) = True
+    Next i
+
+    ' Odrzucamy tylko dokladne duplikaty. Kazda inna zamknieta ramka to
+    ' osobny arkusz, nawet jesli lezy blisko innej.
+    For i = 0 To total - 1
+        For j = 0 To total - 1
+            If i <> j Then
+                If j < i Then
+                    If BBoxNearlyEqual(rawBoxes(j), rawBoxes(i)) Then keep(i) = False
+                End If
+            End If
+        Next j
+    Next i
+
+    finalCount = 0
+    For i = 0 To total - 1
+        If keep(i) Then
+            Set frames(finalCount) = rawEls(i)
+            boxes(finalCount) = rawBoxes(i)
+            finalCount = finalCount + 1
+        End If
+    Next i
+
+    ' Kolejnosc: od gory do dolu, potem od lewej do prawej.
+    If finalCount > 1 Then
+        For i = 0 To finalCount - 2
+            For j = i + 1 To finalCount - 1
+                If FrameBefore(boxes(j), boxes(i)) Then
+                    Set tmpEl = frames(i)
+                    Set frames(i) = frames(j)
+                    Set frames(j) = tmpEl
+
+                    tmpBox = boxes(i)
+                    boxes(i) = boxes(j)
+                    boxes(j) = tmpBox
+                End If
+            Next j
+        Next i
+    End If
+
+    count = finalCount
+    CollectFrames = (count > 0)
+End Function
+
+Private Function FrameBefore(ByRef a As BBox, ByRef b As BBox) As Boolean
+    FrameBefore = False
+    If Not a.Valid Or Not b.Valid Then Exit Function
+
+    If a.MaxY > b.MaxY Then
+        FrameBefore = True
+    ElseIf a.MaxY = b.MaxY And a.MinX < b.MinX Then
+        FrameBefore = True
+    End If
+End Function
+
+Private Function BBoxNearlyEqual(ByRef a As BBox, ByRef b As BBox) As Boolean
+    Dim tol As Double
+
+    BBoxNearlyEqual = False
+    If Not a.Valid Or Not b.Valid Then Exit Function
+
+    tol = 0.001 * ((a.MaxX - a.MinX) + (a.MaxY - a.MinY))
+    If tol < 1# Then tol = 1#
+
+    If Abs(a.MinX - b.MinX) > tol Then Exit Function
+    If Abs(a.MaxX - b.MaxX) > tol Then Exit Function
+    If Abs(a.MinY - b.MinY) > tol Then Exit Function
+    If Abs(a.MaxY - b.MaxY) > tol Then Exit Function
+    BBoxNearlyEqual = True
+End Function
+
+Private Function MakeFramePdfPath(ByVal df As DesignFile, ByVal m As ModelReference, _
+                                  ByVal frameNumber As Long, ByVal frameCount As Long, _
+                                  ByVal outFolder As String) As String
+    Dim baseName As String
+
+    baseName = SanitizeFileName(m_fso.GetBaseName(df.FullName)) & "_" & _
+               SanitizeFileName(m.Name)
+    If frameCount > 1 Then
+        baseName = baseName & "_" & Format$(frameNumber, "00")
+    End If
+
+    MakeFramePdfPath = m_fso.BuildPath(outFolder, baseName & ".pdf")
+End Function
+
+Private Function PrintOneFrame(ByVal m As ModelReference, ByRef pi As PageInfo, _
+                               ByVal frameEl As Element, ByVal pdfPath As String) As Boolean
+    Dim pageBox As BBox
+
+    PrintOneFrame = False
+    On Error GoTo errHandler
+
+    pageBox = pi.Box
+    If Not DefineFenceForFrame(m, frameEl, pageBox) Then
+        LogLine "  nie mozna zdefiniowac fence'a dla ramki " & m.Name
+        Exit Function
+    End If
+    CadInputQueue.SendKeyin "PRINT BOUNDARY FENCE"
+
+    SendPageSetup pi
+    PrintOneFrame = ExecutePdf(pdfPath)
+    Exit Function
+
+errHandler:
+    LogLine "  blad " & Err.Number & ": " & Err.Description
+    PrintOneFrame = False
+End Function
+
+Private Function DefineFenceForFrame(ByVal m As ModelReference, ByVal frameEl As Element, _
+                                     ByRef b As BBox) As Boolean
+    Dim fence As Fence
+    Dim v As View
+
+    DefineFenceForFrame = False
+    If frameEl Is Nothing Then
+        DefineFenceForFrame = DefineFenceForPage(m, b)
+        Exit Function
+    End If
+
+    On Error Resume Next
+    Set fence = ActiveDesignFile.Fence
+    fence.Undefine
+    Err.Clear
+
+    Set v = ActiveDesignFile.Views(1)
+    fence.DefineFromElement v, frameEl
+    If Err.Number = 0 Then
+        DefineFenceForFrame = True
+        Exit Function
+    End If
+
+    Err.Clear
+    On Error GoTo 0
+    DefineFenceForFrame = DefineFenceForPage(m, b)
+End Function
+
+Private Sub SendPageSetup(ByRef pi As PageInfo)
     Dim shortMM As Double
     Dim longMM As Double
     Dim orientation As String
+
+    shortMM = pi.WidthMM
+    longMM = pi.HeightMM
+    If shortMM > longMM Then
+        shortMM = pi.HeightMM
+        longMM = pi.WidthMM
+    End If
+
+    If pi.WidthMM > pi.HeightMM Then
+        orientation = "LANDSCAPE"
+    Else
+        orientation = "PORTRAIT"
+    End If
+
+    CadInputQueue.SendKeyin "PRINT UNITS MM"
+    CadInputQueue.SendKeyin "PRINT ORIENTATION PORTRAIT"
+    CadInputQueue.SendKeyin "PRINT XFORM " & KeyinNumber(shortMM) & " MM"
+    CadInputQueue.SendKeyin "PRINT YFORM " & KeyinNumber(longMM) & " MM"
+    CadInputQueue.SendKeyin "PRINT ORIENTATION " & orientation
+    CadInputQueue.SendKeyin "PRINT AUTOCENTER ON"
+    CadInputQueue.SendKeyin "PRINT MAXIMIZE"
+End Sub
+
+Private Function ExecutePdf(ByVal pdfPath As String) As Boolean
     Dim keyinPath As String
+
+    ExecutePdf = False
+    On Error Resume Next
+    If m_fso.FileExists(pdfPath) Then m_fso.DeleteFile pdfPath, True
+    On Error GoTo 0
+    Err.Clear
+    If m_fso.FileExists(pdfPath) Then
+        LogLine "  nie mozna usunac starego PDF-a: " & pdfPath
+        Exit Function
+    End If
+
+    keyinPath = MakeKeyinPath(pdfPath)
+    CadInputQueue.SendKeyin "PRINT EXECUTE " & keyinPath
+    ExecutePdf = WaitForPdf(pdfPath, PDF_TIMEOUT_SEC)
+End Function
+
+Private Function PrintOneModel(ByVal m As ModelReference, ByRef pi As PageInfo, _
+                               ByVal pdfPath As String) As Boolean
     Dim pageBox As BBox
 
     PrintOneModel = False
@@ -1121,46 +1425,8 @@ Private Function PrintOneModel(ByVal m As ModelReference, ByRef pi As PageInfo, 
         CadInputQueue.SendKeyin "PRINT BOUNDARY FENCE"
     End If
 
-    ' Sterownik Bentley uzywa formularza pionowego plus orientacji. Ustaw
-    ' krotszy bok jako X, dluzszy jako Y, a potem obroc, jesli trzeba.
-    shortMM = pi.WidthMM
-    longMM = pi.HeightMM
-    If shortMM > longMM Then
-        shortMM = pi.HeightMM
-        longMM = pi.WidthMM
-    End If
-
-    If pi.WidthMM > pi.HeightMM Then
-        orientation = "LANDSCAPE"
-    Else
-        orientation = "PORTRAIT"
-    End If
-
-    CadInputQueue.SendKeyin "PRINT UNITS MM"
-    ' Ustaw formularz w orientacji pionowej, a potem obroc strone.
-    CadInputQueue.SendKeyin "PRINT ORIENTATION PORTRAIT"
-    CadInputQueue.SendKeyin "PRINT XFORM " & KeyinNumber(shortMM) & " MM"
-    CadInputQueue.SendKeyin "PRINT YFORM " & KeyinNumber(longMM) & " MM"
-    CadInputQueue.SendKeyin "PRINT ORIENTATION " & orientation
-    CadInputQueue.SendKeyin "PRINT AUTOCENTER ON"
-    CadInputQueue.SendKeyin "PRINT MAXIMIZE"
-
-    ' Usun stary plik, zeby przekroczenie czasu nie zostalo uznane za sukces.
-    On Error Resume Next
-    If m_fso.FileExists(pdfPath) Then m_fso.DeleteFile pdfPath, True
-    On Error GoTo errHandler
-    Err.Clear
-    If m_fso.FileExists(pdfPath) Then
-        LogLine "  nie mozna usunac starego PDF-a: " & pdfPath
-        Exit Function
-    End If
-
-    ' Uzyj krotkiej sciezki folderu i nazwy pliku bez spacji. To unika
-    ' niejednoznacznosci, gdy parser key-inow widzi sciezke ze spacjami.
-    keyinPath = MakeKeyinPath(pdfPath)
-    CadInputQueue.SendKeyin "PRINT EXECUTE " & keyinPath
-
-    PrintOneModel = WaitForPdf(pdfPath, PDF_TIMEOUT_SEC)
+    SendPageSetup pi
+    PrintOneModel = ExecutePdf(pdfPath)
     Exit Function
 
 errHandler:

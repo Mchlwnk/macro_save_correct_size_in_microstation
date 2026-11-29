@@ -1,17 +1,18 @@
 # PrintCorrectSize dla MicroStation V8i
 
-Makro VBA do MicroStation V8i, które zapisuje model z aktywnego pliku DGN do
-**osobnego PDF-a z poprawnym rozmiarem strony**.
+Makro VBA do MicroStation V8i, które zapisuje **każdą ramkę** z aktywnego
+modelu DGN do osobnego PDF-a z poprawnym rozmiarem strony.
 
-Rozwiązuje typowy problem drukowania zbiorczego: gdy w projekcie są arkusze
+Rozwiązuje typowy problem drukowania zbiorczego: gdy w jednym modelu są ramki
 A4, A3 i o niestandardowych wymiarach, wybranie jednego rozmiaru papieru
 powoduje, że mniejsze arkusze są pomniejszone, a większe są obcinane. To makro
-mierzy ramkę w modelu i ustawia rozmiar strony w PDF.
+mierzy każdą ramkę i ustawia rozmiar strony w PDF.
 
 Podstawowy scenariusz: jeden plik DGN ma model główny i dodatkowe modele
-z wycięciami oraz ramkami. Uruchamiasz makro w **aktywnym modelu** z ramką;
-makro nie przeskakuje do modelu głównego. Każdy model ma ramkę na levelu,
-którego nazwa zawiera `RAMKA` — na przykład `M_RAMKA` albo ` _RAMKA`.
+z wycięciami oraz ramkami. Uruchamiasz makro w **aktywnym modelu** z ramkami;
+makro nie przeskakuje do modelu głównego. W jednym modelu może być wiele
+ramek na levelu, którego nazwa zawiera `RAMKA` — na przykład `M_RAMKA` albo
+` _RAMKA`. Każda niezależna ramka dostaje osobny PDF.
 
 > **Status:** to jest wersja źródłowa do testów na prawdziwych rysunkach.
 > Najpierw sprawdź ją na kopii pliku DGN. Repozytorium celowo zawiera źródło
@@ -21,12 +22,15 @@ którego nazwa zawiera `RAMKA` — na przykład `M_RAMKA` albo ` _RAMKA`.
 
 ## Co robi makro
 
-- Domyślnie drukuje **tylko aktywny model** do jednego PDF-a. Makro `MainAll`
-  drukuje wszystkie modele z DGN.
-- Mierzy ramkę na levelu `RAMKA` w modelach rysunkowych.
-- Jeśli leveli `RAMKA` jest więcej, wybiera największą zamkniętą ramkę.
-  Gdy ramki są z linii, wybiera level z największą sumą elementów.
-- Rozpoznaje rozmiar strony w tej kolejności:
+- Domyślnie przetwarza **tylko aktywny model**; każda znaleziona ramka daje
+  osobny PDF. Makro `MainAll` przetwarza wszystkie modele z DGN.
+- Zbiera wszystkie niezależne zamknięte ramki z leveli `RAMKA`
+  (`RAMKA`, `M_RAMKA`, ` _RAMKA`).
+- Duplikaty są pomijane. Level `RAMKA` powinien zawierać tylko ramki — inne
+  zamknięte elementy na tym levelu też dostaną osobny PDF.
+- Kolejność PDF-ów: od góry do dołu, potem od lewej do prawej.
+- Jeśli model nie ma zamkniętych ramek, używa pojedynczej strony według
+  kolejności:
   1. definicja arkusza w modelu arkusza (jeśli występuje),
   2. elementy na levelu ramki (`RAMKA`, `M_RAMKA`, ` _RAMKA`),
   3. zaznaczenie elementów (awaryjnie, gdy nie ma ramki),
@@ -98,13 +102,13 @@ Pełna instrukcja, w tym alternatywne ścieżki i uruchamianie przez key-in:
    vba run [PrintCorrectSize]PrintCorrectSize1.Preview
    ```
 
-   Sprawdź listę modeli, wykryte rozmiary i źródło w nawiasach. Przykład
-   wpisu:
+   Sprawdź listę ramek, ich rozmiary i źródło w nawiasach. Przykład wpisu:
 
    ```text
-   01. Mapa_A4  ->  210.0 x 297.0 mm  [LEVEL RAMKI]  ->  A4 (zmierzono 212.0 x 299.0 mm)
-   02. Mapa_A3  ->  297.0 x 420.0 mm  [LEVEL RAMKI]  ->  A3 (zmierzono 299.0 x 421.0 mm)
-   03. Mapa_X   ->  350.0 x 500.0 mm  [LEVEL RAMKI]
+   SZKICE woda Widoki:
+     01. 210.0 x 297.0 mm  [LEVEL RAMKI]  ->  A4 (zmierzono 212.0 x 299.0 mm)
+     02. 297.0 x 420.0 mm  [LEVEL RAMKI]  ->  A3 (zmierzono 299.0 x 421.0 mm)
+     03. 350.0 x 500.0 mm  [LEVEL RAMKI]
    ```
 
 4. Uruchom główne makro w aktywnym modelu:
@@ -130,16 +134,24 @@ Pełna instrukcja, w tym alternatywne ścieżki i uruchamianie przez key-in:
 
    Wszystkie makra są też dostępne w **Utilities > Macros**.
 
-5. PDF-y trafiają do podfolderu `PDF` obok pliku DGN:
+5. PDF-y trafiają do podfolderu `PDF` obok pliku DGN. Jeśli model ma kilka
+   ramek, każda dostaje numer:
+
+   ```text
+   <nazwa-dgn>_<nazwa-modelu>_01.pdf
+   <nazwa-dgn>_<nazwa-modelu>_02.pdf
+   ```
+
+   Jeśli model ma tylko jedną ramkę:
 
    ```text
    <nazwa-dgn>_<nazwa-modelu>.pdf
    ```
 
-   Przy drukowaniu aktywnego modelu nazwa modelu jest zawsze dodawana, żeby
-   kolejne uruchomienia nie nadpisywały tego samego PDF-a. Spacje i znaki
-   niedozwolone w nazwach plików Windows są zamieniane na `_`, a polskie znaki
-   diakrytyczne na litery bez ogonków (np. `Ł` → `L`).
+   Nazwa modelu jest zawsze dodawana, żeby kolejne uruchomienia nie
+   nadpisywały tego samego PDF-a. Spacje i znaki niedozwolone w nazwach plików
+   Windows są zamieniane na `_`, a polskie znaki diakrytyczne na litery bez
+   ogonków (np. `Ł` → `L`).
 
 ## Jak wykrywany jest rozmiar strony
 
@@ -147,22 +159,25 @@ Wygrywa pierwsza pasująca reguła:
 
 | Kolejność | Źródło w podglądzie | Kiedy jest używane |
 |---|---|---|
-| 1 | `ARKUSZ` | Model jest modelem arkusza (sheet model) i ma poprawną definicję arkusza. |
-| 2 | `LEVEL RAMKI` | Na levelu, którego nazwa zawiera frazę z `BORDER_LEVEL_HINTS`, są elementy. Domyślne `RAMKA` pasuje do `M_RAMKA` i ` _RAMKA`. |
-| 3 | `ZAZNACZENIE` | Nie znaleziono ramki, ale coś jest zaznaczone w modelu. Zaznacz ramkę lub elementy wyznaczające stronę. |
-| 4 | `ZAMKNIETY ELEMENT` | Używany jest największy zamknięty element (zwykle prostokąt). |
-| 5 | `GRANICE` | Rozwiązanie awaryjne: extents wszystkich elementów graficznych. |
+| 1 | `LEVEL RAMKI` | Każda niezależna zamknięta ramka (albo komórka) na levelu, którego nazwa zawiera frazę z `BORDER_LEVEL_HINTS`. Domyślne `RAMKA` pasuje do `M_RAMKA` i ` _RAMKA`. Każda ramka to osobny PDF. |
+| 2 | `ARKUSZ` | Model nie ma ramek i jest modelem arkusza (sheet model) z poprawną definicją arkusza. |
+| 3 | `ZAZNACZENIE` | Model nie ma ramek, ale coś jest zaznaczone. Zaznacz elementy wyznaczające stronę. |
+| 4 | `ZAMKNIETY ELEMENT` | Model nie ma ramek; używany jest największy zamknięty element. |
+| 5 | `GRANICE` | Model nie ma ramek; rozwiązanie awaryjne: extents wszystkich elementów graficznych. |
 
-Dla modelu rysunkowego z ramką na `M_RAMKA` albo ` _RAMKA` mierzona jest
-ramka i to jest strona. Makro zbiera ramki ze wszystkich leveli, których nazwa
-zawiera `RAMKA`, i wybiera największą zamkniętą ramkę. Gdy ramki są z linii,
-wybiera level z największą sumą elementów — nie sumuje różnych leveli, żeby
-strona nie objęła kilku ramek naraz. Tekst i wymiary na levelu ramki są
-ignorowane, żeby notatki poza ramką nie powiększały strony.
+Dla modelu rysunkowego makro zbiera **wszystkie niezależne ramki** ze
+wszystkich leveli, których nazwa zawiera `RAMKA`. Każda ramka daje osobny PDF.
+Duplikaty są pomijane. Kolejność to góra–dół, potem lewo–prawo. Level `RAMKA`
+powinien zawierać tylko ramki — obrys tabliczki na tym levelu też zostałby
+potraktowany jako osobna strona.
 
-Dla modelu arkusza (sheet model) rozmiar z MicroStation jest nadrzędny.
-Zaznaczenie jest tylko rozwiązaniem awaryjnym dla nietypowych modeli bez
-ramki: zaznacz obrys strony przed uruchomieniem makra.
+Jeśli ramka jest z linii, a nie zamkniętym kształtem lub komórką, makro nie
+potrafi jej rozdzielić na osobne ramki — wtedy używa jednej strony według
+dalszych reguł. Tekst i wymiary na levelu ramki są ignorowane.
+
+Dla modelu arkusza (sheet model) bez ramek rozmiar z MicroStation jest
+nadrzędny. Zaznaczenie jest tylko rozwiązaniem awaryjnym dla nietypowych
+modeli bez ramki: zaznacz obrys strony przed uruchomieniem makra.
 
 `PRINT_ONLY_SHEETS_IF_PRESENT` dotyczy `MainAll`/`PrintAllModels`. Domyślnie
 ma wartość `False`, więc `MainAll` drukuje wszystkie modele. Jeśli w DGN są
@@ -217,9 +232,12 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
   uruchom makro w każdym pliku.
 - Domyślnie `Main` drukuje **tylko aktywny model** i nie przeskakuje do modelu
   głównego. `MainAll` drukuje wszystkie modele.
-- Jeśli w modelu jest kilka ramek na różnych levelach `RAMKA`, wybierana jest
-  największa zamknięta ramka. Jeśli to nie ta ramka, ustaw dokładniejszy
-  `BORDER_LEVEL_HINTS` albo zaznacz właściwą ramkę i użyj zaznaczenia.
+- Każda niezależna zamknięta ramka na levelu `RAMKA` daje osobny PDF.
+  Duplikaty są pomijane. Level `RAMKA` powinien zawierać tylko ramki.
+- Ramka z linii, a nie z zamkniętego kształtu/komórki, nie zostanie
+  rozdzielona na osobne PDF-y — wtedy makro robi jedną stronę na model.
+- Jeśli w modelu jest kilka niezależnych ramek, nazwy PDF-ów dostają numer
+  `_01`, `_02` itd.
 - A4 i A3 są zaokrąglane do dokładnych wymiarów ISO, jeśli zmierzona ramka
   odbiega o maksymalnie 5 mm na każdym boku. Inne rozmiary, w tym A0–A2 i B,
   zachowują rzeczywisty zmierzony wymiar.

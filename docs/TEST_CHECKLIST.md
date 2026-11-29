@@ -69,10 +69,13 @@ Dla każdego PDF-a:
 - [ ] Ramka niestandardowa, np. 350 × 500 mm.
 - [ ] Ramka na `M_RAMKA`.
 - [ ] Ramka na ` _RAMKA` (z początkową spacją).
-- [ ] Kilka leveli `RAMKA` w jednym modelu — wybrana jest właściwa ramka.
-- [ ] Ramka z linii, nie z zamkniętego kształtu.
-- [ ] Kilka ramek w jednym modelu — potwierdź, czy ma powstać jeden PDF
-      (największa ramka), czy po jednym na ramkę.
+- [ ] Kilka leveli `RAMKA` w jednym modelu — każda niezależna ramka daje PDF.
+- [ ] Kilka ramek w jednym modelu — osobny PDF dla każdej, numeracja `_01`,
+      `_02` itd. Kolejność od góry do dołu.
+- [ ] Obrys tabliczki lub inny zamknięty element na levelu `RAMKA` — przenieś
+      go na inny level; inaczej makro utworzy dla niego dodatkowy PDF.
+- [ ] Ramka z linii, nie z zamkniętego kształtu — makro robi jedną stronę
+      na model (nie rozdziela ramek).
 - [ ] Ramka z tekstem lub wymiarem poza obrysem — strona nie może się
       powiększyć.
 - [ ] Model bez ramki, z zaznaczeniem elementów strony.

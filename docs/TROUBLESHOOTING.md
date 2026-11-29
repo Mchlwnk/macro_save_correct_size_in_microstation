@@ -105,22 +105,22 @@ przeskakuje do modelu głównego:
 `MainAll` celowo przechodzi przez wszystkie modele i może chwilowo aktywować
 model główny.
 
-## W modelu jest kilka leveli `RAMKA`
+## W modelu jest kilka ramek lub leveli `RAMKA`
 
-Makro zbiera zamknięte ramki ze wszystkich leveli, których nazwa zawiera
-`RAMKA`, i wybiera największą. Jeśli ramki są z linii, wybiera level
-z największą sumą elementów. Nie sumuje już różnych leveli, więc strona nie
-obejmuje kilku ramek naraz.
+Makro zbiera **każdą zamkniętą ramkę lub komórkę** ze wszystkich leveli,
+których nazwa zawiera `RAMKA`, i tworzy dla niej osobny PDF. Duplikaty są
+pomijane. Kolejność PDF-ów: od góry do dołu, potem od lewej do prawej.
 
-Jeśli wybrana ramka nie jest właściwa:
+Jeśli dostajesz za dużo albo za mało PDF-ów:
 
-- zawęź `BORDER_LEVEL_HINTS` do konkretnej nazwy levelu, np. `M_RAMKA`;
-- sprawdź w podglądzie, czy wybrana ramka ma właściwy rozmiar;
-- jeśli w modelu jest kilka niezależnych ramek, obecna wersja wybiera jedną
-  (największą) — nie tworzy osobnego PDF-a dla każdej ramki.
+- sprawdź w podglądzie, ile ramek wykryto;
+- na levelu `RAMKA` nie powinno być obrysów tabliczek ani innych zamkniętych
+  elementów, które nie są ramką strony — każdy taki element dostanie osobny PDF;
+- w razie potrzeby zawęź `BORDER_LEVEL_HINTS` do konkretnej nazwy levelu,
+  np. `M_RAMKA`.
 
-Jeśli w jednym modelu ma powstać po jednym PDF-ie dla **każdej** ramki, to
-obecna wersja tego nie robi — potrzebny jest osobny tryb.
+Jeśli ramka jest narysowana liniami, a nie zamkniętym kształtem lub komórką,
+makro nie rozdzieli jej na osobne ramki — zrobi jedną stronę na model.
 
 ## Zły rozmiar strony
 
@@ -128,11 +128,10 @@ Najpierw uruchom `Preview`. Źródło jest pokazane w nawiasach:
 
 - `[ARKUSZ]` — użyto definicji modelu arkusza. Sprawdź
   **Model Properties > Sheet > Size**.
-- `[LEVEL RAMKI]` — znaleziono elementy na levelu pasującym do
+- `[LEVEL RAMKI]` — znaleziono niezależną ramkę na levelu pasującym do
   `BORDER_LEVEL_HINTS` (domyślnie `RAMKA`, więc `M_RAMKA` i ` _RAMKA`).
-  Makro bierze większego kandydata: największy zamknięty element albo sumę
-  elementów innych niż tekst z tego levelu. Sprawdź, czy na levelu jest tylko
-  ramka, a nie dodatkowa geometria poza stroną.
+  Każda taka ramka daje osobny PDF. Sprawdź, czy na levelu są tylko ramki,
+  a nie obrysy tabliczek lub inne zamknięte elementy.
 - `[ZAZNACZENIE]` — nie znaleziono ramki, ale coś było zaznaczone. Wyczyść
   zaznaczenie albo zaznacz właściwe elementy strony.
 - `[ZAMKNIETY ELEMENT]` — użyto największego zamkniętego elementu. Jeśli to

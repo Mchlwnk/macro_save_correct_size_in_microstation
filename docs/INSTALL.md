@@ -191,11 +191,13 @@ Możesz też uruchomić te makra z okna **Utilities > Macros**.
 4. Uruchom `Preview`. Powinien pokazać tylko ten aktywny model, bez
    przeskakiwania do modelu głównego.
 5. Sprawdź:
-   - czy lista modeli się zgadza,
-   - czy model ma właściwy rozmiar,
+   - czy liczba ramek się zgadza (każda ramka = osobny PDF),
+   - czy każda ramka ma właściwy rozmiar,
    - czy źródło w nawiasach ma sens.
 6. Uruchom `Main`.
 7. Otwórz PDF-y z podfolderu `PDF` i sprawdź:
+   - czy jest po jednym PDF na każdą ramkę,
+   - czy nazwy mają numer `_01`, `_02` itd. przy kilku ramkach,
    - rozmiar strony w **File > Properties**,
    - czy nic nie jest obcięte,
    - czy rysunek wypełnia stronę,
