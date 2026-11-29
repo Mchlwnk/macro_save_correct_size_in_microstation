@@ -42,9 +42,10 @@ ramek na levelu, którego nazwa zawiera `RAMKA` — na przykład `M_RAMKA` albo
   zmierzony wymiar**.
 - Ustawia stronę PDF na wykrytą szerokość × wysokość, także dla nietypowych
   wymiarów, np. 350 × 500 mm.
-- Domyślnie korzysta ze sterownika Bentley PDF `pdf.pltcfg`, który zapisuje
-  prawdziwy plik PDF. Domyślna drukarka Windows (np. PDF24) może pozostać
-  bez zmian — makro jej nie używa do tworzenia PDF-ów.
+- Domyślnie korzysta ze sterownika Bentley PDF `pdf_map.pltcfg`, który zapisuje
+  prawdziwy plik PDF i ma cienkie linie zgodne z `printer.plt`. Domyślna
+  drukarka Windows (np. PDF24) może pozostać bez zmian — makro jej nie używa
+  do tworzenia PDF-ów.
 - Zapisuje log `PrintCorrectSize_<dgn>[_<model>].log` z rozmiarami i wynikami.
 - Ma tryb podglądu, który tylko pokazuje wykryte rozmiary i nie tworzy PDF-ów.
 
@@ -53,27 +54,40 @@ ramek na levelu, którego nazwa zawiera `RAMKA` — na przykład `M_RAMKA` albo
 - MicroStation V8i (SELECTseries) z VBA.
 - Modele rysunkowe z ramką na levelu, którego nazwa zawiera `RAMKA`
   (`M_RAMKA`, ` _RAMKA`). Inne nazwy leveli można skonfigurować.
-- Sterownik wydruku ustawiony w `PDF_DRIVER`: domyślnie `pdf.pltcfg`. Sterownik
-  musi być dostępny przez `MS_PLTCFG_PATH` albo podać pełną ścieżkę.
+- Sterownik wydruku ustawiony w `PDF_DRIVER`: domyślnie `pdf_map.pltcfg`.
+  Sterownik musi być dostępny przez `MS_PLTCFG_PATH` albo podać pełną ścieżkę.
+- Plik `pdf_map.pltcfg` jest w repozytorium jako
+  [`docs/pdf_map.pltcfg`](docs/pdf_map.pltcfg) i trzeba go dodać do
+  `MS_PLTCFG_PATH`.
 - `printer.plt` to sterownik Windows printer. Przy `PRINT DESTINATION PLOTFILE`
   tworzy plik plotowania, a nie prawdziwy PDF — dlatego nie jest używany
   domyślnie. Nadal można go wybrać do zwykłego drukowania na PDF24.
 
 ## Instalacja
 
-1. Pobierz [`src/PrintCorrectSize.bas`](src/PrintCorrectSize.bas).
-2. W MicroStation otwórz **Utilities > Macro > Project Manager**
+1. Pobierz [`src/PrintCorrectSize.bas`](src/PrintCorrectSize.bas) oraz
+   [`docs/pdf_map.pltcfg`](docs/pdf_map.pltcfg).
+2. Skopiuj `pdf_map.pltcfg` do folderu z `MS_PLTCFG_PATH`, np.:
+   `...\Workspace\Standards\pltcfg`. Nazwa pliku musi pozostać
+   `pdf_map.pltcfg`. Jeśli folder nie istnieje, utwórz go.
+3. W MicroStation otwórz **Utilities > Macro > Project Manager**
    (w niektórych wersjach V8i: **Tools > VBA > Project Manager**).
-3. Utwórz nowy projekt VBA o nazwie `PrintCorrectSize` i zapisz go jako
+4. Utwórz nowy projekt VBA o nazwie `PrintCorrectSize` i zapisz go jako
    `PrintCorrectSize.mvba` w folderze, który MicroStation przeszukuje, np.:
    `...\Workspace\Standards\vba`.
-4. Otwórz edytor VBA i wybierz **File > Import File...**.
-5. Wskaż `PrintCorrectSize.bas`.
-6. Sprawdź nazwę modułu w Project Explorer. Powinna być `PrintCorrectSize`.
+5. Otwórz edytor VBA i wybierz **File > Import File...**.
+6. Wskaż `PrintCorrectSize.bas`.
+7. Sprawdź nazwę modułu w Project Explorer. Powinna być `PrintCorrectSize`.
    Jeśli jest `PrintCorrectSize1`, w projekcie był już stary moduł — usuń go
    i zaimportuj plik ponownie albo użyj nazwy `PrintCorrectSize1` w key-inie.
-7. Zapisz projekt VBA.
-8. Jeśli projekt nie jest załadowany, załaduj go w Project Managerze.
+8. Zapisz projekt VBA.
+9. Jeśli projekt nie jest załadowany, załaduj go w Project Managerze.
+10. Uruchom `SelfTest`, a potem `Preview`. Makro sprawdzi, czy widzi
+    `pdf_map.pltcfg`; jeśli nie, wyświetli ostrzeżenie.
+
+Aby `pdf_map.pltcfg` przyjmował niestandardowe wymiary X/Y, włącz
+**Print > Settings > Preferences > Allow paper size editing** albo ustaw
+`MS_PLTDLG_ALLOW_FORM_SIZE_EDIT = 1`.
 
 Jeśli zapiszesz projekt poza folderami z `MS_VBASEARCHDIRECTORIES`, przed
 uruchomieniem załaduj go ręcznie:
@@ -136,24 +150,24 @@ Pełna instrukcja, w tym alternatywne ścieżki i uruchamianie przez key-in:
 
    Wszystkie makra są też dostępne w **Utilities > Macros**.
 
-5. PDF-y trafiają do podfolderu `PDF` obok pliku DGN. Jeśli model ma kilka
-   ramek, każda dostaje numer:
+5. PDF-y trafiają do podfolderu `PDF` obok pliku DGN. Nazwa pliku to:
 
    ```text
-   <nazwa-dgn>_<nazwa-modelu>_01.pdf
-   <nazwa-dgn>_<nazwa-modelu>_02.pdf
+   <nazwa-modelu>_<rozmiar>_<numer>.pdf
    ```
 
-   Jeśli model ma tylko jedną ramkę:
+   Rozmiar to `A4`, `A3` (albo inny rozpoznany standard), a dla wymiarów
+   niestandardowych szerokość × wysokość w mm:
 
    ```text
-   <nazwa-dgn>_<nazwa-modelu>.pdf
+   Model_A3_01.pdf
+   Model_A3_02.pdf
+   Model_297x550_03.pdf
    ```
 
-   Nazwa modelu jest zawsze dodawana, żeby kolejne uruchomienia nie
-   nadpisywały tego samego PDF-a. Spacje i znaki niedozwolone w nazwach plików
-   Windows są zamieniane na `_`, a polskie znaki diakrytyczne na litery bez
-   ogonków (np. `Ł` → `L`).
+   Numer `_01`, `_02` itd. jest zawsze dodawany, żeby każda ramka miała własny
+   plik. Spacje i znaki niedozwolone w nazwach plików Windows są zamieniane na
+   `_`, a polskie znaki diakrytyczne na litery bez ogonków (np. `Ł` → `L`).
 
 ## Jak wykrywany jest rozmiar strony
 
@@ -209,7 +223,7 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
 
 | Stała | Domyślnie | Znaczenie |
 |---|---|---|
-| `PDF_DRIVER` | `pdf.pltcfg` | Sterownik Bentley PDF tworzący prawdziwe PDF-y. |
+| `PDF_DRIVER` | `pdf_map.pltcfg` | Sterownik Bentley PDF z cienkimi liniami. |
 | `CHECK_PDF_DRIVER` | `True` | Sprawdź sterownik; przy braku makro pyta, czy kontynuować. |
 | `PRINT_ONLY_ACTIVE_MODEL` | `True` | `Main` drukuje tylko aktywny model; `MainAll` zawsze wszystkie. |
 | `OUTPUT_SUBFOLDER` | `PDF` | Podfolder na PDF-y; `""` zapisuje obok DGN. |
@@ -238,19 +252,19 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
   Duplikaty są pomijane. Level `RAMKA` powinien zawierać tylko ramki.
 - Ramka z linii, a nie z zamkniętego kształtu/komórki, nie zostanie
   rozdzielona na osobne PDF-y — wtedy makro robi jedną stronę na model.
-- Jeśli w modelu jest kilka niezależnych ramek, nazwy PDF-ów dostają numer
-  `_01`, `_02` itd.
+- Każdy PDF ma nazwę `<model>_<rozmiar>_<numer>.pdf`, np.
+  `Model_A3_01.pdf` albo `Model_297x550_02.pdf`.
 - A4 i A3 są zaokrąglane do dokładnych wymiarów ISO, jeśli zmierzona ramka
   odbiega o maksymalnie 5 mm na każdym boku. Inne rozmiary, w tym A0–A2 i B,
   zachowują rzeczywisty zmierzony wymiar.
 - `printer.plt` (Windows printer) nie tworzy poprawnego PDF-a przez
-  `PRINT DESTINATION PLOTFILE`. Do PDF-ów używaj `pdf.pltcfg`; domyślna
+  `PRINT DESTINATION PLOTFILE`. Do PDF-ów używaj `pdf_map.pltcfg`; domyślna
   drukarka Windows może zostać ustawiona na PDF24.
-- Jeśli `pdf.pltcfg` nie przyjmuje niestandardowego X/Y, włącz
+- Jeśli `pdf_map.pltcfg` nie przyjmuje niestandardowego X/Y, włącz
   **Print > Settings > Preferences > Allow paper size editing** albo ustaw
   `MS_PLTDLG_ALLOW_FORM_SIZE_EDIT = 1`.
-- Domyślny `pdf.pltcfg` ma grubsze linie niż `printer.plt`. Jak wyrównać
-  grubości linii i tekstu: [`docs/PDF_LINEWEIGHTS.md`](docs/PDF_LINEWEIGHTS.md).
+- `pdf_map.pltcfg` ma grubości linii przepisane z `printer.plt`. Szczegóły:
+  [`docs/PDF_LINEWEIGHTS.md`](docs/PDF_LINEWEIGHTS.md).
 - Sterownik PDF może dodać własne niewielkie marginesy, więc rysunek może być
   minimalnie mniejszy od strony.
 - Niestandardowe rozmiary zależą od możliwości edycji papieru w sterowniku.
@@ -298,7 +312,7 @@ Test obejmuje 13 sprawdzeń:
   i polskie znaki diakrytyczne.
 
 SelfTest **nie sprawdza** skanowania DGN, wykrywania ramek, fence'a,
-sterownika `pdf.pltcfg`, key-inów `PRINT` ani tego, czy PDF powstał
+sterownika `pdf_map.pltcfg`, key-inów `PRINT` ani tego, czy PDF powstał
 w dobrym rozmiarze. To trzeba potwierdzić na kopii rysunku.
 
 ### 2. Test na kopii DGN
@@ -323,13 +337,13 @@ w dobrym rozmiarze. To trzeba potwierdzić na kopii rysunku.
    ```
 
 6. Potwierdź listę i sprawdź folder `PDF` obok DGN. Cztery ramki powinny dać
-   cztery pliki:
+   cztery pliki, np.:
 
    ```text
-   <nazwa-dgn>_<nazwa-modelu>_01.pdf
-   <nazwa-dgn>_<nazwa-modelu>_02.pdf
-   <nazwa-dgn>_<nazwa-modelu>_03.pdf
-   <nazwa-dgn>_<nazwa-modelu>_04.pdf
+   Model_A3_01.pdf
+   Model_A3_02.pdf
+   Model_A4_03.pdf
+   Model_297x550_04.pdf
    ```
 
 7. Otwórz każdy PDF i sprawdź rozmiar strony w **File > Properties** oraz to,
@@ -351,7 +365,7 @@ Zobacz [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 Szybka lista:
 
 - Brak PDF-a, `BLAD` w logu albo PDF, którego Acrobat nie otwiera: sprawdź,
-  czy `PDF_DRIVER` to `pdf.pltcfg` i czy plik jest dostępny przez
+  czy `PDF_DRIVER` to `pdf_map.pltcfg` i czy plik jest dostępny przez
   `MS_PLTCFG_PATH`. `printer.plt` nie tworzy poprawnego PDF-a.
 - Zły rozmiar strony: uruchom `Preview`, sprawdź źródło w nawiasach i w razie
   potrzeby zaznacz obrys strony przed uruchomieniem makra.
@@ -379,6 +393,7 @@ pełnej polszczyzny.
 
 ```text
 src/PrintCorrectSize.bas      źródło makra (import do projektu VBA)
+docs/pdf_map.pltcfg           sterownik PDF z cienkimi liniami
 docs/INSTALL.md               pełna instrukcja instalacji
 docs/TEST_CHECKLIST.md        lista kontrolna testów na rysunkach
 docs/TROUBLESHOOTING.md       typowe problemy i rozwiązania

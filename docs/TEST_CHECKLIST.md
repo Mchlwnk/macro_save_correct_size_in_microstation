@@ -8,8 +8,9 @@ na produkcyjnych rysunkach.
 - [ ] Pracuj na **kopii** prawdziwego pliku DGN.
 - [ ] Zapisz plik.
 - [ ] Zapisz sobie oczekiwane rozmiary arkuszy dla każdego modelu.
-- [ ] Sprawdź, czy sterownik z `PDF_DRIVER` jest zainstalowany
-      (domyślnie `pdf.pltcfg`).
+- [ ] Sprawdź, czy `docs/pdf_map.pltcfg` jest skopiowany do folderu
+      z `MS_PLTCFG_PATH`.
+- [ ] Sprawdź, czy `PDF_DRIVER` wskazuje `pdf_map.pltcfg`.
 - [ ] Sprawdź, czy `MS_PLTCFG_PATH` wskazuje folder ze sterownikiem.
 - [ ] Sprawdź, czy sterownik pozwala na edycję rozmiaru papieru.
 - [ ] Sprawdź, czy ramki są na levelach `M_RAMKA` albo ` _RAMKA`.
@@ -53,8 +54,11 @@ na produkcyjnych rysunkach.
 - [ ] Potwierdź listę ramek/stron.
 - [ ] Makro nie przeskakuje do modelu głównego.
 - [ ] Makro kończy się bez okna błędu.
-- [ ] Cztery ramki w jednym modelu dają cztery PDF-y `_01`–`_04`.
-- [ ] Jedna ramka daje jeden PDF bez numeru.
+- [ ] Cztery ramki w jednym modelu dają cztery PDF-y, np.
+      `Model_A3_01.pdf` i `Model_A3_02.pdf`.
+- [ ] Nazwa pliku ma postać `<model>_<rozmiar>_<numer>.pdf`.
+- [ ] Rozmiar w nazwie to `A3`, `A4` albo wymiar, np. `297x550`.
+- [ ] Numer `_01`, `_02` itd. jest zawsze obecny.
 - [ ] W folderze `PDF` jest log `PrintCorrectSize_<dgn>_<model>.log`.
 - [ ] Log pokazuje `OK` dla każdej oczekiwanej ramki, np.
       `OK   <model> / 01` i `OK   <model> / 02`.
@@ -96,6 +100,9 @@ Dla każdego PDF-a:
 - [ ] DGN z modelami arkuszy i modelami źródłowymi.
 - [ ] DGN w ścieżce ze spacjami.
 - [ ] Nazwa modelu ze znakami niedozwolonymi w nazwie pliku.
+- [ ] Nazwa pliku zawiera rozmiar standardowy, np. `A3`, oraz wymiar
+      niestandardowy, np. `297x550`.
+- [ ] Dwie ramki tego samego rozmiaru mają różne numery `_01`, `_02`.
 - [ ] Model, który powinien zostać pominięty jako pusty.
 
 ## Po teście

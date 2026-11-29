@@ -55,7 +55,8 @@ vba run [PrintCorrectSize]PrintCorrectSize.Main
 ## Nie powstaje PDF albo w logu jest `BLAD`
 
 1. Sprawdź, czy sterownik z `PDF_DRIVER` jest zainstalowany: domyślnie
-   `pdf.pltcfg`.
+   `pdf_map.pltcfg`. Skopiuj `docs/pdf_map.pltcfg` do folderu z
+   `MS_PLTCFG_PATH`.
 2. Sprawdź zmienną `MS_PLTCFG_PATH`. Powinna wskazywać folder ze sterownikiem.
    Domyślnie makro sprawdza to przed drukowaniem; jeśli nie znajdzie pliku,
    zapyta, czy kontynuować (np. dla `.plt` w innym folderze).
@@ -81,7 +82,8 @@ Jeśli plik `.pdf` istnieje, ale Acrobat/Reader pokazuje „nie jest obsługiwan
 typem pliku lub jest uszkodzony”, najczęściej nie jest to PDF, tylko plik
 plotowania utworzony przez sterownik Windows printer.
 
-- Ustaw `PDF_DRIVER = "pdf.pltcfg"` w źródle.
+- Ustaw `PDF_DRIVER = "pdf_map.pltcfg"` w źródle i skopiuj
+  `docs/pdf_map.pltcfg` do `MS_PLTCFG_PATH`.
 - Nie ustawiaj `PDF_DRIVER = "printer.plt"` do zapisu PDF przez
   `PRINT DESTINATION PLOTFILE`. Ten sterownik tworzy plik plotowania.
 - Domyślna drukarka Windows może pozostać ustawiona na PDF24 — makro i tak
@@ -93,18 +95,17 @@ plotowania utworzony przez sterownik Windows printer.
 
 `printer.plt` to sterownik Windows printer, a nie Bentley PDF. Przy
 `PRINT DESTINATION PLOTFILE` nie tworzy prawdziwego PDF-a. Do zapisu PDF użyj
-`pdf.pltcfg`. `printer.plt` możesz nadal używać do zwykłego drukowania przez
-PDF24, poza tym makrem.
+`pdf_map.pltcfg`. `printer.plt` możesz nadal używać do zwykłego drukowania
+przez PDF24, poza tym makrem.
 
 ## PDF ma za grube linie i tekst
 
-To różnica map grubości między `printer.plt` a domyślnym `pdf.pltcfg`.
-`printer.plt` zaczyna od `0.130, 0.180, 0.250, 0.350 mm`, a domyślny
-`pdf.pltcfg` od `0.169, 0.375, 0.500, 0.625 mm`. Dlatego w PDF-ach z makra
-linie i tekst są wyraźnie grubsze.
+To różnica map grubości między `printer.plt` a standardowym `pdf.pltcfg`.
+`printer.plt` zaczyna od `0.130, 0.180, 0.250, 0.350 mm`, a standardowy
+`pdf.pltcfg` od `0.169, 0.375, 0.500, 0.625 mm`. Dlatego `pdf_map.pltcfg`
+w tym repozytorium ma wartości z `printer.plt`.
 
-Gotowe wartości i sposób podmiany opisuje
-[`PDF_LINEWEIGHTS.md`](PDF_LINEWEIGHTS.md).
+Szczegóły: [`PDF_LINEWEIGHTS.md`](PDF_LINEWEIGHTS.md).
 
 ## Strona PDF ma standardowy rozmiar zamiast niestandardowego
 
@@ -126,7 +127,7 @@ druku:
 4. Uruchom makro ponownie.
 
 Jeśli organizacja używa własnego `.pltcfg` z zablokowanym rozmiarem papieru,
-skopiuj standardowy `pdf.pltcfg`, włącz edycję papieru i ustaw `PDF_DRIVER` w
+skopiuj `docs/pdf_map.pltcfg`, włącz edycję papieru i ustaw `PDF_DRIVER` w
 makrze na nazwę swojej kopii.
 
 Bardzo duża strona niestandardowa może też przekroczyć maksymalny rozmiar

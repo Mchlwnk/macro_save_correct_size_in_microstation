@@ -1,8 +1,9 @@
 # Grubość linii i tekstu w PDF
 
-Domyślny `pdf.pltcfg` mapuje grubości linii MicroStation na większe wartości
-niż `printer.plt`. Przez to linie i teksty w PDF-ach z makra są grubsze niż
-przy ręcznym druku przez PDF24.
+Standardowy `pdf.pltcfg` mapuje grubości linii MicroStation na większe
+wartości niż `printer.plt`. Przez to linie i teksty w PDF-ach z makra są
+grubsze niż przy ręcznym druku przez PDF24. Plik `pdf_map.pltcfg` w tym
+repozytorium ma już poprawione mapy.
 
 ## Przyczyna
 
@@ -12,7 +13,7 @@ przy ręcznym druku przez PDF24.
 weight_strokes(mm)=(0.130, 0.180, 0.250, 0.350, 0.500, 0.750, 1.000, ...)
 ```
 
-a domyślny `pdf.pltcfg` miał:
+a standardowy `pdf.pltcfg` miał:
 
 ```text
 0.169, 0.375, 0.500, 0.625, 0.750, 0.875, 1.000, ...
@@ -23,7 +24,7 @@ i cienkie linie wyglądają pogrubione.
 
 ## Poprawione wartości
 
-W `pdf.pltcfg` trzeba ustawić mapy grubości na wartości z `printer.plt`:
+W `pdf_map.pltcfg` są ustawione mapy grubości z `printer.plt`:
 
 | Waga | Szerokość [mm] |
 |---|---|
@@ -40,26 +41,27 @@ W `pdf.pltcfg` trzeba ustawić mapy grubości na wartości z `printer.plt`:
 Dodatkowo `DefaultLineJoin` warto ustawić na `5`, tak jak `linejoin = 5`
 w `printer.plt`.
 
-Gotowy plik jest w [`pdf.pltcfg`](pdf.pltcfg) w tym folderze. Ma już wpisane
-wszystkie 32 wartości z `printer.plt`.
+Gotowy plik jest w [`pdf_map.pltcfg`](pdf_map.pltcfg) w tym folderze. Ma już
+wpisane wszystkie 32 wartości z `printer.plt`.
 
-## Jak użyć gotowego pliku
+## Jak dodać sterownik
 
-Najbezpieczniej nie nadpisywać systemowego `pdf.pltcfg`:
+1. Skopiuj `docs/pdf_map.pltcfg` do folderu z `MS_PLTCFG_PATH`, np.:
 
-1. Skopiuj `docs/pdf.pltcfg` do folderu z `MS_PLTCFG_PATH` pod nazwą
-   `pdf_map.pltcfg`.
-2. W `src/PrintCorrectSize.bas` ustaw:
-
-   ```vb
-   Private Const PDF_DRIVER As String = "pdf_map.pltcfg"
+   ```text
+   ...\Workspace\Standards\pltcfg
    ```
 
-3. W MicroStation otwórz **Print > File > Reload Printer Driver Configuration**.
-4. Uruchom makro ponownie.
+2. Nazwa pliku musi pozostać `pdf_map.pltcfg`. Makro ma ją wpisaną
+   w `PDF_DRIVER` jako domyślną.
+3. W MicroStation otwórz **Print > File > Select Printer Driver
+   Configuration** i sprawdź, czy `pdf_map.pltcfg` jest na liście.
+4. Jeśli wcześniej był używany inny sterownik, wybierz **File > Reload Printer
+   Driver Configuration**.
+5. Uruchom makro ponownie.
 
-Możesz też zastąpić swój `pdf.pltcfg` plikiem z tego repozytorium, ale najpierw
-zrób kopię oryginału.
+Nie nadpisuj systemowego `pdf.pltcfg` — `pdf_map.pltcfg` jest osobnym plikiem.
+Dzięki temu aktualizacja MicroStation nie cofnie tych ustawień.
 
 ## Ręczna zmiana w MicroStation
 
@@ -70,7 +72,7 @@ zrób kopię oryginału.
 5. Zapisz konfigurację i wybierz **File > Reload Printer Driver Configuration**.
 
 Po zmianie linie i teksty powinny wyglądać jak przy druku przez
-`printer.plt`, ale PDF nadal będzie tworzony przez `pdf.pltcfg`.
+`printer.plt`, ale PDF nadal będzie tworzony przez `pdf_map.pltcfg`.
 
 ## Jeśli nadal jest za grubo
 
@@ -82,6 +84,6 @@ Po zmianie linie i teksty powinny wyglądać jak przy druku przez
 
 ## Pochodzenie plików
 
-`pdf.pltcfg` i `printer.plt` w tym folderze to kopie konfiguracji
+`pdf_map.pltcfg` i `printer.plt` w tym folderze to kopie konfiguracji
 dostarczonych z MicroStation, użyte do porównania ustawień. Nie są objęte
 licencją MIT tego repozytorium.

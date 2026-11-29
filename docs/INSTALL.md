@@ -4,27 +4,46 @@ Ta instrukcja dotyczy MicroStation V8i (SELECTseries). Makro jest plikiem
 źródłowym VBA `.bas`, który trzeba zaimportować do projektu VBA w MicroStation.
 Projekt jest zapisywany jako plik `.mvba`.
 
-Domyślnie makro używa sterownika Bentley PDF `pdf.pltcfg`, który zapisuje
-prawdziwy plik PDF. Domyślna drukarka Windows (np. PDF24) może pozostać bez
-zmian — makro nie używa jej do tworzenia PDF-ów. Makro sprawdza sterownik
-przed rozpoczęciem; jeśli nie znajdzie go w `MS_PLTCFG_PATH`, zapyta, czy
-kontynuować.
+Domyślnie makro używa sterownika Bentley PDF `pdf_map.pltcfg`, który zapisuje
+prawdziwy plik PDF i ma cienkie linie zgodne z `printer.plt`. Domyślna drukarka
+Windows (np. PDF24) może pozostać bez zmian — makro nie używa jej do tworzenia
+PDF-ów. Makro sprawdza sterownik przed rozpoczęciem; jeśli nie znajdzie go
+w `MS_PLTCFG_PATH`, zapyta, czy kontynuować.
 
-Aby `pdf.pltcfg` przyjmował niestandardowe wymiary X/Y, włącz
-**Print > Settings > Preferences > Allow paper size editing** albo ustaw
-zmienną konfiguracyjną `MS_PLTDLG_ALLOW_FORM_SIZE_EDIT = 1`.
-
-## 1. Przygotuj plik źródłowy
+## 1. Przygotuj pliki
 
 Pobierz z repozytorium:
 
 ```text
 src/PrintCorrectSize.bas
+docs/pdf_map.pltcfg
 ```
 
-Zapisz go w łatwym do znalezienia miejscu, np. na pulpicie. Nie zmieniaj
+Zapisz `.bas` w łatwym do znalezienia miejscu, np. na pulpicie. Nie zmieniaj
 kodowania pliku. Ustawienia stałych zmieniaj w edytorze VBA, nie w Notatniku —
 plik jest przygotowany jako źródło VBA.
+
+### 1.1. Dodaj sterownik pdf_map.pltcfg
+
+1. Sprawdź w **Workspace > Configuration > Configuration Variables** wartość
+   `MS_PLTCFG_PATH`. To lista folderów, w których MicroStation szuka plików
+   sterowników `.pltcfg`.
+2. Skopiuj `docs/pdf_map.pltcfg` do jednego z tych folderów, np.:
+
+   ```text
+   ...\Workspace\Standards\pltcfg
+   ```
+
+   Jeśli folder nie istnieje, utwórz go.
+3. Nazwa pliku musi pozostać `pdf_map.pltcfg` — makro ładuje ją key-inem
+   `PRINT DRIVER pdf_map.pltcfg`.
+4. Uruchom MicroStation i otwórz **Print > File > Select Printer Driver
+   Configuration**. Na liście powinien pojawić się `pdf_map.pltcfg`.
+5. Aby sterownik przyjmował niestandardowe wymiary X/Y, włącz
+   **Print > Settings > Preferences > Allow paper size editing** albo ustaw
+   zmienną konfiguracyjną `MS_PLTDLG_ALLOW_FORM_SIZE_EDIT = 1`.
+6. Jeśli chcesz zmienić grubości linii, zobacz
+   [`PDF_LINEWEIGHTS.md`](PDF_LINEWEIGHTS.md).
 
 ## 2. Wybierz folder na projekt VBA
 
@@ -170,7 +189,7 @@ które nie mogą się zaokrąglić), formatowanie wymiarów do key-inów
 nazwy plików (znaki niedozwolone, spacje, `CON`, polskie znaki).
 
 SelfTest **nie sprawdza** skanowania DGN, wykrywania ramek, fence'a,
-sterownika `pdf.pltcfg`, key-inów `PRINT` ani rozmiaru utworzonego PDF-a.
+sterownika `pdf_map.pltcfg`, key-inów `PRINT` ani rozmiaru utworzonego PDF-a.
 To jest sprawdzane dopiero w teście na kopii DGN (punkt 7). Jeśli pojawi się
 `SelfTest: BLAD`, makro zostało źle zaimportowane albo plik `.bas` został
 zmieniony.
@@ -229,20 +248,20 @@ logiki — nie zastępuje testu wydruku.
    - czy źródło w nawiasach ma sens.
 6. Uruchom `Main` i potwierdź listę.
 7. Sprawdź folder `PDF`. Cztery ramki w jednym modelu powinny dać cztery
-   pliki:
+   pliki, np.:
 
    ```text
-   <dgn>_<model>_01.pdf
-   <dgn>_<model>_02.pdf
-   <dgn>_<model>_03.pdf
-   <dgn>_<model>_04.pdf
+   Model_A3_01.pdf
+   Model_A3_02.pdf
+   Model_A4_03.pdf
+   Model_297x550_04.pdf
    ```
 
-   Jeśli model ma tylko jedną ramkę, powstanie `<dgn>_<model>.pdf` bez
-   numeru.
+   Nazwa pliku to `<model>_<rozmiar>_<numer>.pdf`. Numer `_01`, `_02` itd.
+   jest zawsze dodawany.
 8. Otwórz PDF-y i sprawdź:
    - czy jest po jednym PDF na każdą ramkę,
-   - czy nazwy mają numer `_01`, `_02` itd. przy kilku ramkach,
+   - czy nazwy zawierają rozmiar: `A3`, `A4` albo wymiar `297x550`,
    - rozmiar strony w **File > Properties**,
    - czy nic nie jest obcięte,
    - czy rysunek wypełnia stronę,
@@ -251,7 +270,7 @@ logiki — nie zastępuje testu wydruku.
    Powinien mieć wpis `OK` dla każdej ramki, np.
    `OK   <model> / 01` i `OK   <model> / 02`.
 10. Powtórz test dla innego modelu. PDF-y nie powinny się nadpisywać, bo nazwa
-    modelu jest dodawana do nazwy pliku.
+    zawiera model, rozmiar i numer ramki.
 
 Jeśli po imporcie pojawia się błąd kompilacji, usuń z projektu **oba** moduły
 (`PrintCorrectSize` i `PrintCorrectSize1`), zaimportuj najnowszy
@@ -273,8 +292,9 @@ Pełna lista kontrolna: [`TEST_CHECKLIST.md`](TEST_CHECKLIST.md).
   zaimportuj plik ponownie.
 - **Moduł nazywa się `PrintCorrectSize1`** — w projekcie był już stary moduł.
   Usuń go i zaimportuj plik ponownie albo użyj `PrintCorrectSize1` w key-inie.
-- **Brak sterownika** — makro sprawdza `PDF_DRIVER` (domyślnie `pdf.pltcfg`)
-  przez `MS_PLTCFG_PATH`. Szczegóły: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
+- **Brak sterownika** — makro sprawdza `PDF_DRIVER` (domyślnie
+  `pdf_map.pltcfg`) przez `MS_PLTCFG_PATH`. Skopiuj `docs/pdf_map.pltcfg` do
+  folderu z tej zmiennej. Szczegóły: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
 
 ## 9. Aktualizacja makra
 

@@ -11,7 +11,7 @@ Attribute VB_Name = "PrintCorrectSize"
 '
 ' Kazda niezalezna zamknieta ramka (albo komorka) na levelu, ktorego nazwa
 ' zawiera BORDER_LEVEL_HINTS, daje osobny PDF. Kolejnosc: od gory do dolu,
-' potem od lewej do prawej.
+' potem od lewej do prawej. Nazwa pliku: <model>_<rozmiar>_<numer>.pdf.
 '
 ' Gdy model nie ma ramek, rozmiar strony jest wykrywany w tej kolejnosci:
 '   1. definicja arkusza w sheet modelu (Model Properties > Sheet > Size)
@@ -23,10 +23,10 @@ Attribute VB_Name = "PrintCorrectSize"
 ' zaokraglana do dokladnego rozmiaru ISO. Pozostale rozmiary zachowuja
 ' zmierzona szerokosc i wysokosc.
 '
-' Makro korzysta ze sterownika z PDF_DRIVER (domyslnie pdf.pltcfg) i z
-' udokumentowanych key-inow PRINT .... Sterownik pdf.pltcfg tworzy prawdziwy
-' plik PDF. Sterownik printer.plt (Windows printer) nie nadaje sie do
-' zapisu PDF przez PRINT DESTINATION PLOTFILE.
+' Makro korzysta ze sterownika z PDF_DRIVER (domyslnie pdf_map.pltcfg) i z
+' udokumentowanych key-inow PRINT .... Sterownik ten tworzy prawdziwy plik
+' PDF. Sterownik printer.plt (Windows printer) nie nadaje sie do zapisu PDF
+' przez PRINT DESTINATION PLOTFILE.
 '
 ' Cel: MicroStation V8i (SELECTseries), VBA 6/7.
 '==============================================================================
@@ -39,10 +39,11 @@ Option Explicit
 
 Private Const MACRO_VERSION As String = "2.1 (2026-11-29)"
 
-' Sterownik wydruku. pdf.pltcfg to sterownik Bentley PDF i tylko on daje
-' prawdziwy plik PDF przez PRINT DESTINATION PLOTFILE. Plik jest szukany
-' przez MS_PLTCFG_PATH albo podana sciezka.
-Private Const PDF_DRIVER As String = "pdf.pltcfg"
+' Sterownik wydruku. pdf_map.pltcfg to sterownik Bentley PDF z mapami
+' grubosci linii zgodnymi z printer.plt. Tylko Bentley PDF daje prawdziwy
+' plik PDF przez PRINT DESTINATION PLOTFILE. Plik jest szukany przez
+' MS_PLTCFG_PATH albo podana sciezka.
+Private Const PDF_DRIVER As String = "pdf_map.pltcfg"
 
 ' Sprawdz, czy PDF_DRIVER istnieje, zanim makro zacznie dzialac na rysunku.
 ' Ustaw False, jesli sterownik jest znajdowany przez sciezke spoza
@@ -387,7 +388,7 @@ Private Sub PrintCorrectSizeInternal()
             For j = 0 To frameCount - 1
                 GetFramePageInfo m, boxes(j), pi
                 If pi.Valid Then
-                    pdfPath = MakeFramePdfPath(df, m, j + 1, frameCount, outFolder)
+                    pdfPath = MakePagePdfPath(m, pi, j + 1, outFolder)
                     If PrintOneFrame(m, pi, frames(j), pdfPath) Then
                         okCount = okCount + 1
                         LogLine "OK   " & m.Name & " / " & Format$(j + 1, "00") & " | " & _
@@ -404,7 +405,7 @@ Private Sub PrintCorrectSizeInternal()
         Else
             GetPageInfo m, pi
             If pi.Valid Then
-                pdfPath = MakePdfPath(df, m, 1, outFolder, True)
+                pdfPath = MakePagePdfPath(m, pi, 1, outFolder)
                 If PrintOneModel(m, pi, pdfPath) Then
                     okCount = okCount + 1
                     LogLine "OK   " & m.Name & " | " & DescribePage(pi) & " | " & pdfPath
@@ -1470,18 +1471,32 @@ Private Function BBoxNearlyEqual(ByRef a As BBox, ByRef b As BBox) As Boolean
     BBoxNearlyEqual = True
 End Function
 
-Private Function MakeFramePdfPath(ByVal df As DesignFile, ByVal m As ModelReference, _
-                                  ByVal frameNumber As Long, ByVal frameCount As Long, _
-                                  ByVal outFolder As String) As String
-    Dim baseName As String
-
-    baseName = SanitizeFileName(m_fso.GetBaseName(df.FullName)) & "_" & _
-               SanitizeFileName(m.Name)
-    If frameCount > 1 Then
-        baseName = baseName & "_" & Format$(frameNumber, "00")
+Private Function PageSizeToken(ByRef pi As PageInfo) As String
+    If Not pi.Valid Then
+        PageSizeToken = "POMINIETY"
+        Exit Function
     End If
 
-    MakeFramePdfPath = m_fso.BuildPath(outFolder, baseName & ".pdf")
+    If Len(pi.Paper) > 0 And pi.Paper <> "WLASNY" Then
+        PageSizeToken = SanitizeFileName(pi.Paper)
+    Else
+        ' Wymiar niestandardowy: szerokosc x wysokosc w mm, bez ulamkow.
+        PageSizeToken = Format$(pi.WidthMM, "0") & "x" & _
+                        Format$(pi.HeightMM, "0")
+    End If
+End Function
+
+' Nazwa pliku: <model>_<rozmiar>_<numer>.pdf
+' np. Model_A3_01.pdf albo Model_297x550_02.pdf
+Private Function MakePagePdfPath(ByVal m As ModelReference, ByRef pi As PageInfo, _
+                                 ByVal pageNumber As Long, _
+                                 ByVal outFolder As String) As String
+    Dim baseName As String
+
+    baseName = SanitizeFileName(m.Name) & "_" & PageSizeToken(pi) & "_" & _
+               Format$(pageNumber, "00")
+
+    MakePagePdfPath = m_fso.BuildPath(outFolder, baseName & ".pdf")
 End Function
 
 Private Function PrintOneFrame(ByVal m As ModelReference, ByRef pi As PageInfo, _
@@ -1810,23 +1825,6 @@ Private Function EnsureFolder(ByVal folder As String) As Boolean
         EnsureFolder = m_fso.FolderExists(folder)
     End If
     On Error GoTo 0
-End Function
-
-Private Function MakePdfPath(ByVal df As DesignFile, ByVal m As ModelReference, _
-                             ByVal modelCount As Long, ByVal outFolder As String, _
-                             ByVal includeModelName As Boolean) As String
-    Dim baseName As String
-    Dim fileName As String
-
-    baseName = SanitizeFileName(m_fso.GetBaseName(df.FullName))
-
-    If includeModelName Then
-        fileName = baseName & "_" & SanitizeFileName(m.Name) & ".pdf"
-    Else
-        fileName = baseName & ".pdf"
-    End If
-
-    MakePdfPath = m_fso.BuildPath(outFolder, fileName)
 End Function
 
 ' Zwraca sciezke odpowiednia dla parsera key-inow. Krotka sciezka folderu
