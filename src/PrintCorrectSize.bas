@@ -37,7 +37,7 @@ Option Explicit
 ' Ustawienia do edycji przez uzytkownika
 '------------------------------------------------------------------------------
 
-Private Const MACRO_VERSION As String = "2.1 (2026-11-29)"
+Private Const MACRO_VERSION As String = "2.2 (2026-11-29)"
 
 ' Sterownik wydruku. pdf_map.pltcfg to sterownik Bentley PDF z mapami
 ' grubosci linii zgodnymi z printer.plt. Tylko Bentley PDF daje prawdziwy
