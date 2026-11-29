@@ -55,8 +55,8 @@ na produkcyjnych rysunkach.
 - [ ] Makro nie przeskakuje do modelu głównego.
 - [ ] Makro kończy się bez okna błędu.
 - [ ] Cztery ramki w jednym modelu dają cztery PDF-y, np.
-      `Model_A3_01.pdf` i `Model_A3_02.pdf`.
-- [ ] Nazwa pliku ma postać `<model>_<rozmiar>_<numer>.pdf`.
+      `01_Model_A3.pdf` i `02_Model_A3.pdf`.
+- [ ] Nazwa pliku ma postać `<numer>_<model>_<rozmiar>.pdf`.
 - [ ] Rozmiar w nazwie to `A3`, `A4` albo wymiar, np. `297x550`.
 - [ ] Numer `_01`, `_02` itd. jest zawsze obecny.
 - [ ] W folderze `PDF` jest log `PrintCorrectSize_<dgn>_<model>.log`.
@@ -70,7 +70,7 @@ na produkcyjnych rysunkach.
 - [ ] Uruchom `PrintCorrectSize.Main2`.
 - [ ] PDF ma stronę dwa razy większą niż w trybie `Main`.
 - [ ] Rysunek jest powiększony i wypełnia stronę.
-- [ ] Nazwa pliku zawiera rozmiar po powiększeniu, np. `Model_A4_01.pdf`.
+- [ ] Nazwa pliku zawiera rozmiar po powiększeniu, np. `01_Model_A4.pdf`.
 
 ## Weryfikacja PDF
 

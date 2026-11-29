@@ -153,16 +153,16 @@ Pełna instrukcja, w tym alternatywne ścieżki i uruchamianie przez key-in:
 5. PDF-y trafiają do podfolderu `PDF` obok pliku DGN. Nazwa pliku to:
 
    ```text
-   <nazwa-modelu>_<rozmiar>_<numer>.pdf
+   <numer>_<nazwa-modelu>_<rozmiar>.pdf
    ```
 
    Rozmiar to `A4`, `A3` (albo inny rozpoznany standard), a dla wymiarów
    niestandardowych szerokość × wysokość w mm:
 
    ```text
-   Model_A3_01.pdf
-   Model_A3_02.pdf
-   Model_297x550_03.pdf
+   01_Model_A3.pdf
+   02_Model_A3.pdf
+   03_Model_297x550.pdf
    ```
 
    Numer `_01`, `_02` itd. jest zawsze dodawany, żeby każda ramka miała własny
@@ -175,6 +175,15 @@ Makro ma wariant `Main2`, który działa jak `Main`, ale najpierw mnoży
 zmierzony rozmiar ramki przez 2, a dopiero potem dopasowuje go do A4/A3.
 Ponieważ drukowanie używa `PRINT MAXIMIZE`, rysunek jest skalowany do
 powiększonej strony, czyli wychodzi w skali 2x.
+
+Kroki `Main2`:
+
+1. Wykrywa ramkę i jej rzeczywisty rozmiar w mm.
+2. Mnoży szerokość i wysokość przez 2.
+3. Dopiero powiększony wymiar porównuje z A4/A3 i tolerancją 5 mm.
+4. Ustawia powiększoną stronę PDF i drukuje ramkę przez `PRINT MAXIMIZE`.
+5. Zapisuje plik z powiększonym rozmiarem w nazwie, np.
+   `01_Model_A4.pdf` albo `02_Model_420x594.pdf`.
 
 ```text
 vba run [PrintCorrectSize]PrintCorrectSize.Preview2
@@ -190,7 +199,7 @@ vba run [PrintCorrectSize]PrintCorrectSize.MainAll2
 Dla modułu `PrintCorrectSize1` użyj odpowiednio
 `[PrintCorrectSize]PrintCorrectSize1.Main2` itd. W podglądzie pozycje 2x mają
 dopisek `[x2]`, a nazwa pliku zawiera już powiększony rozmiar, np.
-`Model_A4_01.pdf` albo `Model_420x594_02.pdf`.
+`01_Model_A4.pdf` albo `02_Model_420x594.pdf`.
 
 ## Jak wykrywany jest rozmiar strony
 
@@ -275,8 +284,8 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
   Duplikaty są pomijane. Level `RAMKA` powinien zawierać tylko ramki.
 - Ramka z linii, a nie z zamkniętego kształtu/komórki, nie zostanie
   rozdzielona na osobne PDF-y — wtedy makro robi jedną stronę na model.
-- Każdy PDF ma nazwę `<model>_<rozmiar>_<numer>.pdf`, np.
-  `Model_A3_01.pdf` albo `Model_297x550_02.pdf`.
+- Każdy PDF ma nazwę `<numer>_<model>_<rozmiar>.pdf`, np.
+  `01_Model_A3.pdf` albo `02_Model_297x550.pdf`.
 - `Main2`/`Preview2` mnożą wykryty rozmiar przez 2 przed dopasowaniem do
   A4/A3. Nazwa pliku zawiera już powiększony rozmiar.
 - A4 i A3 są zaokrąglane do dokładnych wymiarów ISO, jeśli zmierzona ramka
@@ -365,10 +374,10 @@ w dobrym rozmiarze. To trzeba potwierdzić na kopii rysunku.
    cztery pliki, np.:
 
    ```text
-   Model_A3_01.pdf
-   Model_A3_02.pdf
-   Model_A4_03.pdf
-   Model_297x550_04.pdf
+   01_Model_A3.pdf
+   02_Model_A3.pdf
+   03_Model_A4.pdf
+   04_Model_297x550.pdf
    ```
 
 7. Otwórz każdy PDF i sprawdź rozmiar strony w **File > Properties** oraz to,

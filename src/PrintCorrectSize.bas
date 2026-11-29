@@ -11,7 +11,7 @@ Attribute VB_Name = "PrintCorrectSize"
 '
 ' Kazda niezalezna zamknieta ramka (albo komorka) na levelu, ktorego nazwa
 ' zawiera BORDER_LEVEL_HINTS, daje osobny PDF. Kolejnosc: od gory do dolu,
-' potem od lewej do prawej. Nazwa pliku: <model>_<rozmiar>_<numer>.pdf.
+' potem od lewej do prawej. Nazwa pliku: <numer>_<model>_<rozmiar>.pdf.
 ' Main2/Preview2 mnoza wykryty rozmiar strony przez 2 przed dopasowaniem.
 '
 ' Gdy model nie ma ramek, rozmiar strony jest wykrywany w tej kolejnosci:
@@ -38,7 +38,7 @@ Option Explicit
 ' Ustawienia do edycji przez uzytkownika
 '------------------------------------------------------------------------------
 
-Private Const MACRO_VERSION As String = "2.3 (2026-11-29)"
+Private Const MACRO_VERSION As String = "2.4 (2026-11-29)"
 
 ' Sterownik wydruku. pdf_map.pltcfg to sterownik Bentley PDF z mapami
 ' grubosci linii zgodnymi z printer.plt. Tylko Bentley PDF daje prawdziwy
@@ -1521,15 +1521,15 @@ Private Function PageSizeToken(ByRef pi As PageInfo) As String
     End If
 End Function
 
-' Nazwa pliku: <model>_<rozmiar>_<numer>.pdf
-' np. Model_A3_01.pdf albo Model_297x550_02.pdf
+' Nazwa pliku: <numer>_<model>_<rozmiar>.pdf
+' np. 01_Model_A3.pdf albo 02_Model_297x550.pdf
 Private Function MakePagePdfPath(ByVal m As ModelReference, ByRef pi As PageInfo, _
                                  ByVal pageNumber As Long, _
                                  ByVal outFolder As String) As String
     Dim baseName As String
 
-    baseName = SanitizeFileName(m.Name) & "_" & PageSizeToken(pi) & "_" & _
-               Format$(pageNumber, "00")
+    baseName = Format$(pageNumber, "00") & "_" & _
+               SanitizeFileName(m.Name) & "_" & PageSizeToken(pi)
 
     MakePagePdfPath = m_fso.BuildPath(outFolder, baseName & ".pdf")
 End Function

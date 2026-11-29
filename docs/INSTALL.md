@@ -252,7 +252,7 @@ vba run [PrintCorrectSize]PrintCorrectSize.MainAll2
 ```
 
 W podglądzie pozycje 2x mają dopisek `[x2]`, a nazwa pliku zawiera już
-powiększony rozmiar, np. `Model_A4_01.pdf`.
+powiększony rozmiar, np. `01_Model_A4.pdf`.
 
 Możesz też uruchomić te makra z okna **Utilities > Macros**.
 
@@ -277,14 +277,14 @@ logiki — nie zastępuje testu wydruku.
    pliki, np.:
 
    ```text
-   Model_A3_01.pdf
-   Model_A3_02.pdf
-   Model_A4_03.pdf
-   Model_297x550_04.pdf
+   01_Model_A3.pdf
+   02_Model_A3.pdf
+   03_Model_A4.pdf
+   04_Model_297x550.pdf
    ```
 
-   Nazwa pliku to `<model>_<rozmiar>_<numer>.pdf`. Numer `_01`, `_02` itd.
-   jest zawsze dodawany.
+   Nazwa pliku to `<numer>_<model>_<rozmiar>.pdf`. Numer `01`, `02` itd. jest
+   zawsze dodawany.
 8. Otwórz PDF-y i sprawdź:
    - czy jest po jednym PDF na każdą ramkę,
    - czy nazwy zawierają rozmiar: `A3`, `A4` albo wymiar `297x550`,
