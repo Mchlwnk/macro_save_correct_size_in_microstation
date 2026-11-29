@@ -1225,6 +1225,7 @@ Private Function BuildModelSummary(ByVal m As ModelReference, ByRef pageCount As
     If validPages = 0 Then
         On Error Resume Next
         unitsLine = "  jednostki: MU=" & m.MasterUnit.Label & _
+                    ", SU=" & m.StorageUnit.Label & _
                     ", UOR/MU=" & Format$(m.UORsPerMasterUnit, "0") & _
                     ", UOR/SU=" & Format$(m.UORsPerStorageUnit, "0")
         On Error GoTo 0
