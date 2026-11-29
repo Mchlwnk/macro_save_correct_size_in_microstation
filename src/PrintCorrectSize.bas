@@ -937,6 +937,7 @@ End Sub
 Private Function BBoxScaleToMaster(ByVal m As ModelReference, ByRef b As BBox) As Double
     Dim masterFactor As Double
     Dim storageFactor As Double
+    Dim subFactor As Double
     Dim scaleToMaster As Double
     Dim wMM As Double
     Dim hMM As Double
@@ -962,6 +963,18 @@ Private Function BBoxScaleToMaster(ByVal m As ModelReference, ByRef b As BBox) A
     End If
 
     ' 3. Range jest w UOR, ale UORsPerMasterUnit jest bledne lub rowne 1.
+    '    Sprobuj przejsc przez jednostke podrzedna.
+    subFactor = UnitFactorToMM(m.SubUnit)
+    If m.UORsPerSubUnit > 1# And subFactor > 0# Then
+        scaleToMaster = (1# / m.UORsPerSubUnit) * (subFactor / masterFactor)
+        BBoxSizeAtScaleMM m, b, scaleToMaster, wMM, hMM
+        If IsSanePage(wMM, hMM) Then
+            BBoxScaleToMaster = scaleToMaster
+            Exit Function
+        End If
+    End If
+
+    ' 4. Range jest w UOR, a UORsPerMasterUnit jest bledne lub rowne 1.
     '    Wtedy przeliczamy przez jednostke przechowywania (storage unit).
     storageFactor = UnitFactorToMM(m.StorageUnit)
     If m.UORsPerStorageUnit > 1# And storageFactor > 0# Then
@@ -974,7 +987,7 @@ Private Function BBoxScaleToMaster(ByVal m As ModelReference, ByRef b As BBox) A
         End If
     End If
 
-    ' 4. Range jest w jednostkach storage.
+    ' 5. Range jest w jednostkach storage.
     If storageFactor > 0# Then
         scaleToMaster = storageFactor / masterFactor
         BBoxSizeAtScaleMM m, b, scaleToMaster, wMM, hMM
