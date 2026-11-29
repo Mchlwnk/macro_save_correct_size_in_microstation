@@ -36,6 +36,8 @@ Option Explicit
 ' Ustawienia do edycji przez uzytkownika
 '------------------------------------------------------------------------------
 
+Private Const MACRO_VERSION As String = "2.1 (2026-11-29)"
+
 ' Sterownik wydruku. U nas w pracy: printer.plt. Plik jest szukany przez
 ' MS_PLTCFG_PATH albo podana sciezka. Mozesz zmienic na pdf.pltcfg.
 Private Const PDF_DRIVER As String = "printer.plt"
@@ -481,7 +483,8 @@ Private Sub PreviewCorrectSizeInternal()
         Exit Sub
     End If
 
-    report = "Aktywny DGN: " & df.FullName & vbCrLf & vbCrLf
+    report = "Aktywny DGN: " & df.FullName & vbCrLf & _
+             "Wersja makra: " & MACRO_VERSION & vbCrLf & vbCrLf
     For i = 1 To n
         Set m = printModels(i - 1)
         m.Activate
@@ -491,7 +494,7 @@ Private Sub PreviewCorrectSizeInternal()
     originalModel.Activate
 
     report = report & "Liczba PDF-ow: " & totalPages
-    MsgBox report, vbInformation, "PrintCorrectSize - podglad"
+    MsgBox report, vbInformation, "PrintCorrectSize " & MACRO_VERSION & " - podglad"
 End Sub
 
 
@@ -932,6 +935,32 @@ Private Sub BBoxSizeAtScaleMM(ByVal m As ModelReference, ByRef b As BBox, _
     hMM = MasterUnitsToMM(m, (b.MaxY - b.MinY) * scaleToMaster)
 End Sub
 
+Private Function IsStandardPageSize(ByVal wMM As Double, ByVal hMM As Double) As Boolean
+    Dim names() As String
+    Dim i As Long
+    Dim sw As Double
+    Dim sh As Double
+
+    IsStandardPageSize = False
+    names = Split("A0,A1,A2,A3,A4,A5,A6,B0,B1,B2,B3,B4,B5,B6", ",")
+
+    For i = LBound(names) To UBound(names)
+        sw = 0#: sh = 0#
+        If PaperDimensions(CStr(names(i)), sw, sh) Then
+            If Abs(wMM - sw) <= STANDARD_SIZE_TOLERANCE_MM And _
+               Abs(hMM - sh) <= STANDARD_SIZE_TOLERANCE_MM Then
+                IsStandardPageSize = True
+                Exit Function
+            End If
+            If Abs(wMM - sh) <= STANDARD_SIZE_TOLERANCE_MM And _
+               Abs(hMM - sw) <= STANDARD_SIZE_TOLERANCE_MM Then
+                IsStandardPageSize = True
+                Exit Function
+            End If
+        End If
+    Next i
+End Function
+
 ' Element.Range w V8i bywa podawany w jednostkach master, a w czesci
 ' wersji w UOR. Wybieramy interpretacje, ktora daje sensowny rozmiar strony.
 Private Function BBoxScaleToMaster(ByVal m As ModelReference, ByRef b As BBox) As Double
@@ -939,6 +968,12 @@ Private Function BBoxScaleToMaster(ByVal m As ModelReference, ByRef b As BBox) A
     Dim storageFactor As Double
     Dim subFactor As Double
     Dim scaleToMaster As Double
+    Dim ratios(0 To 2) As Double
+    Dim fallbackScale As Double
+    Dim fallbackArea As Double
+    Dim area As Double
+    Dim foundFallback As Boolean
+    Dim i As Long
     Dim wMM As Double
     Dim hMM As Double
 
@@ -993,8 +1028,36 @@ Private Function BBoxScaleToMaster(ByVal m As ModelReference, ByRef b As BBox) A
         BBoxSizeAtScaleMM m, b, scaleToMaster, wMM, hMM
         If IsSanePage(wMM, hMM) Then
             BBoxScaleToMaster = scaleToMaster
+            Exit Function
         End If
     End If
+
+    ' 6. Awaryjnie: typowe gestosci UOR, gdy metadane jednostek sa bledne.
+    '    Najpierw preferujemy rozmiar standardowy, potem najmniejszy sensowny.
+    ratios(0) = 1# / 1000#
+    ratios(1) = 1# / 10000#
+    ratios(2) = 1# / 100#
+
+    foundFallback = False
+    fallbackArea = 0#
+    For i = 0 To 2
+        BBoxSizeAtScaleMM m, b, ratios(i), wMM, hMM
+        If IsSanePage(wMM, hMM) Then
+            If IsStandardPageSize(wMM, hMM) Then
+                BBoxScaleToMaster = ratios(i)
+                Exit Function
+            End If
+
+            area = wMM * hMM
+            If Not foundFallback Or area < fallbackArea Then
+                foundFallback = True
+                fallbackArea = area
+                fallbackScale = ratios(i)
+            End If
+        End If
+    Next i
+
+    If foundFallback Then BBoxScaleToMaster = fallbackScale
 End Function
 
 Private Sub BBoxSizeMM(ByVal m As ModelReference, ByRef b As BBox, _
@@ -1204,47 +1267,41 @@ Private Sub GetFramePageInfo(ByVal m As ModelReference, ByRef b As BBox, ByRef p
     SetPageSizeFromBBox pi, m, b, "LEVEL RAMKI"
 End Sub
 
+Private Function UnitSummary(ByVal m As ModelReference) As String
+    Dim s As String
+
+    On Error Resume Next
+    s = "MU=" & m.MasterUnit.Label & _
+        ", ST=" & m.StorageUnit.Label & _
+        ", UOR/MU=" & Format$(m.UORsPerMasterUnit, "0") & _
+        ", UOR/ST=" & Format$(m.UORsPerStorageUnit, "0")
+    On Error GoTo 0
+    Err.Clear
+
+    If Len(s) = 0 Then s = "jednostki: brak danych"
+    UnitSummary = s
+End Function
+
 Private Function BuildModelSummary(ByVal m As ModelReference, ByRef pageCount As Long) As String
     Dim frames() As Element
     Dim boxes() As BBox
     Dim frameCount As Long
     Dim pi As PageInfo
     Dim i As Long
-    Dim validPages As Long
-    Dim unitsLine As String
     Dim s As String
 
-    s = m.Name & ":" & vbCrLf
+    s = m.Name & " [" & UnitSummary(m) & "]:" & vbCrLf
 
     If CollectFrames(m, frames, boxes, frameCount) Then
         For i = 0 To frameCount - 1
             GetFramePageInfo m, boxes(i), pi
-            If pi.Valid Then
-                pageCount = pageCount + 1
-                validPages = validPages + 1
-            End If
+            If pi.Valid Then pageCount = pageCount + 1
             s = s & "  " & Format$(i + 1, "00") & ". " & DescribePage(pi) & vbCrLf
         Next i
     Else
         GetPageInfo m, pi
-        If pi.Valid Then
-            pageCount = pageCount + 1
-            validPages = validPages + 1
-        End If
+        If pi.Valid Then pageCount = pageCount + 1
         s = s & "  01. " & DescribePage(pi) & vbCrLf
-    End If
-
-    ' Diagnostyka: przy braku poprawnych stron pokaz jednostki modelu.
-    If validPages = 0 Then
-        On Error Resume Next
-        unitsLine = "  jednostki: MU=" & m.MasterUnit.Label & _
-                    ", SU=" & m.StorageUnit.Label & _
-                    ", UOR/MU=" & Format$(m.UORsPerMasterUnit, "0") & _
-                    ", UOR/SU=" & Format$(m.UORsPerStorageUnit, "0")
-        On Error GoTo 0
-        Err.Clear
-        If Len(unitsLine) = 0 Then unitsLine = "  jednostki: brak danych"
-        s = s & unitsLine & vbCrLf
     End If
 
     BuildModelSummary = s
