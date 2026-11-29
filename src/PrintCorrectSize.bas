@@ -12,6 +12,7 @@ Attribute VB_Name = "PrintCorrectSize"
 ' Kazda niezalezna zamknieta ramka (albo komorka) na levelu, ktorego nazwa
 ' zawiera BORDER_LEVEL_HINTS, daje osobny PDF. Kolejnosc: od gory do dolu,
 ' potem od lewej do prawej. Nazwa pliku: <model>_<rozmiar>_<numer>.pdf.
+' Main2/Preview2 mnoza wykryty rozmiar strony przez 2 przed dopasowaniem.
 '
 ' Gdy model nie ma ramek, rozmiar strony jest wykrywany w tej kolejnosci:
 '   1. definicja arkusza w sheet modelu (Model Properties > Sheet > Size)
@@ -37,7 +38,7 @@ Option Explicit
 ' Ustawienia do edycji przez uzytkownika
 '------------------------------------------------------------------------------
 
-Private Const MACRO_VERSION As String = "2.2 (2026-11-29)"
+Private Const MACRO_VERSION As String = "2.3 (2026-11-29)"
 
 ' Sterownik wydruku. pdf_map.pltcfg to sterownik Bentley PDF z mapami
 ' grubosci linii zgodnymi z printer.plt. Tylko Bentley PDF daje prawdziwy
@@ -116,6 +117,7 @@ End Type
 Private m_fso As Object
 Private m_logPath As String
 Private m_printAllModels As Boolean
+Private m_scaleFactor As Double
 
 '==============================================================================
 ' Publiczne punkty wejscia
@@ -127,15 +129,37 @@ Public Sub Main()
     PrintCorrectSize
 End Sub
 
+' To samo co Main, ale mnozy wykryty rozmiar ramki przez 2 przed
+' dopasowaniem do A4/A3. Daje wydruk w skali 2x.
+Public Sub Main2()
+    m_scaleFactor = 2#
+    m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL
+    PrintCorrectSizeInternal
+End Sub
+
 ' Drukuje wszystkie modele z aktywnego DGN, niezaleznie od ustawienia
 ' PRINT_ONLY_ACTIVE_MODEL.
 Public Sub MainAll()
     PrintAllModels
 End Sub
 
+' To samo co MainAll, ale z rozmiarem ramki pomnozonym przez 2.
+Public Sub MainAll2()
+    m_scaleFactor = 2#
+    m_printAllModels = True
+    PrintCorrectSizeInternal
+End Sub
+
 ' Pokazuje, co zostaloby wydrukowane, bez tworzenia PDF-ow.
 Public Sub Preview()
     PreviewCorrectSize
+End Sub
+
+' Podglad wydruku 2x. Rozmiary sa pokazane po pomnozeniu przez 2.
+Public Sub Preview2()
+    m_scaleFactor = 2#
+    m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL
+    PreviewCorrectSizeInternal
 End Sub
 
 ' Testuje logike rozmiarow i nazw plikow bez drukowania i bez DGN.
@@ -242,12 +266,14 @@ End Sub
 
 ' Drukuje aktywny model (domyslnie) albo wszystkie modele.
 Public Sub PrintCorrectSize()
+    m_scaleFactor = 1#
     m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL
     PrintCorrectSizeInternal
 End Sub
 
 ' Drukuje wszystkie modele z aktywnego DGN.
 Public Sub PrintAllModels()
+    m_scaleFactor = 1#
     m_printAllModels = True
     PrintCorrectSizeInternal
 End Sub
@@ -444,12 +470,14 @@ End Sub
 
 ' Pokazuje wykryte rozmiary stron bez drukowania.
 Public Sub PreviewCorrectSize()
+    m_scaleFactor = 1#
     m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL
     PreviewCorrectSizeInternal
 End Sub
 
 ' Pokazuje wszystkie modele bez drukowania.
 Public Sub PreviewAllModels()
+    m_scaleFactor = 1#
     m_printAllModels = True
     PreviewCorrectSizeInternal
 End Sub
@@ -1087,6 +1115,10 @@ Private Sub SetPageSize(ByRef pi As PageInfo, ByVal wMM As Double, ByVal hMM As 
     Dim stdH As Double
     Dim paperName As String
 
+    If m_scaleFactor <= 0# Then m_scaleFactor = 1#
+    wMM = wMM * m_scaleFactor
+    hMM = hMM * m_scaleFactor
+
     pi.MeasuredWidthMM = wMM
     pi.MeasuredHeightMM = hMM
     pi.WidthMM = wMM
@@ -1257,6 +1289,9 @@ Private Function DescribePage(ByRef pi As PageInfo) As String
 
     s = Format$(pi.WidthMM, "0.0") & " x " & Format$(pi.HeightMM, "0.0") & _
         " mm [" & pi.Source & "]"
+    If m_scaleFactor <> 1# Then
+        s = s & " [x" & Format$(m_scaleFactor, "0.#") & "]"
+    End If
     If pi.Paper <> "WLASNY" Then
         s = s & "  ->  " & pi.Paper & " (zmierzono " & _
             Format$(pi.MeasuredWidthMM, "0.0") & " x " & _

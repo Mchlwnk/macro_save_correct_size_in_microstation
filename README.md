@@ -169,6 +169,29 @@ Pełna instrukcja, w tym alternatywne ścieżki i uruchamianie przez key-in:
    plik. Spacje i znaki niedozwolone w nazwach plików Windows są zamieniane na
    `_`, a polskie znaki diakrytyczne na litery bez ogonków (np. `Ł` → `L`).
 
+## Wydruk 2x
+
+Makro ma wariant `Main2`, który działa jak `Main`, ale najpierw mnoży
+zmierzony rozmiar ramki przez 2, a dopiero potem dopasowuje go do A4/A3.
+Ponieważ drukowanie używa `PRINT MAXIMIZE`, rysunek jest skalowany do
+powiększonej strony, czyli wychodzi w skali 2x.
+
+```text
+vba run [PrintCorrectSize]PrintCorrectSize.Preview2
+vba run [PrintCorrectSize]PrintCorrectSize.Main2
+```
+
+Wszystkie modele w wersji 2x:
+
+```text
+vba run [PrintCorrectSize]PrintCorrectSize.MainAll2
+```
+
+Dla modułu `PrintCorrectSize1` użyj odpowiednio
+`[PrintCorrectSize]PrintCorrectSize1.Main2` itd. W podglądzie pozycje 2x mają
+dopisek `[x2]`, a nazwa pliku zawiera już powiększony rozmiar, np.
+`Model_A4_01.pdf` albo `Model_420x594_02.pdf`.
+
 ## Jak wykrywany jest rozmiar strony
 
 Wygrywa pierwsza pasująca reguła:
@@ -254,6 +277,8 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
   rozdzielona na osobne PDF-y — wtedy makro robi jedną stronę na model.
 - Każdy PDF ma nazwę `<model>_<rozmiar>_<numer>.pdf`, np.
   `Model_A3_01.pdf` albo `Model_297x550_02.pdf`.
+- `Main2`/`Preview2` mnożą wykryty rozmiar przez 2 przed dopasowaniem do
+  A4/A3. Nazwa pliku zawiera już powiększony rozmiar.
 - A4 i A3 są zaokrąglane do dokładnych wymiarów ISO, jeśli zmierzona ramka
   odbiega o maksymalnie 5 mm na każdym boku. Inne rozmiary, w tym A0–A2 i B,
   zachowują rzeczywisty zmierzony wymiar.

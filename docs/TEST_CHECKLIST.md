@@ -63,6 +63,15 @@ na produkcyjnych rysunkach.
 - [ ] Log pokazuje `OK` dla każdej oczekiwanej ramki, np.
       `OK   <model> / 01` i `OK   <model> / 02`.
 
+## Druk 2x
+
+- [ ] Uruchom `PrintCorrectSize.Preview2`.
+- [ ] Rozmiary w podglądzie są dwa razy większe i mają dopisek `[x2]`.
+- [ ] Uruchom `PrintCorrectSize.Main2`.
+- [ ] PDF ma stronę dwa razy większą niż w trybie `Main`.
+- [ ] Rysunek jest powiększony i wypełnia stronę.
+- [ ] Nazwa pliku zawiera rozmiar po powiększeniu, np. `Model_A4_01.pdf`.
+
 ## Weryfikacja PDF
 
 Dla każdego PDF-a:

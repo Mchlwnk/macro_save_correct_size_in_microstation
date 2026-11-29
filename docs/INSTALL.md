@@ -228,6 +228,32 @@ Aby wydrukować wszystkie modele z DGN:
 vba run [PrintCorrectSize]PrintCorrectSize.MainAll
 ```
 
+### Wydruk 2x
+
+Wariant 2x mnoży zmierzony rozmiar ramki przez 2 i dopiero potem dopasowuje go
+do A4/A3. Rysunek jest skalowany przez `PRINT MAXIMIZE`.
+
+Podgląd:
+
+```text
+vba run [PrintCorrectSize]PrintCorrectSize.Preview2
+```
+
+Druk aktywnego modelu:
+
+```text
+vba run [PrintCorrectSize]PrintCorrectSize.Main2
+```
+
+Wszystkie modele:
+
+```text
+vba run [PrintCorrectSize]PrintCorrectSize.MainAll2
+```
+
+W podglądzie pozycje 2x mają dopisek `[x2]`, a nazwa pliku zawiera już
+powiększony rozmiar, np. `Model_A4_01.pdf`.
+
 Możesz też uruchomić te makra z okna **Utilities > Macros**.
 
 ## 7. Pierwszy test na kopii DGN
@@ -271,6 +297,9 @@ logiki — nie zastępuje testu wydruku.
    `OK   <model> / 01` i `OK   <model> / 02`.
 10. Powtórz test dla innego modelu. PDF-y nie powinny się nadpisywać, bo nazwa
     zawiera model, rozmiar i numer ramki.
+11. Opcjonalnie powtórz test z `Preview2` i `Main2`, żeby sprawdzić wydruk
+    2x. Rozmiary powinny być dwa razy większe, a nazwy plików zawierać
+    powiększony rozmiar.
 
 Jeśli po imporcie pojawia się błąd kompilacji, usuń z projektu **oba** moduły
 (`PrintCorrectSize` i `PrintCorrectSize1`), zaimportuj najnowszy
