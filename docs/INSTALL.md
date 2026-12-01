@@ -238,7 +238,12 @@ Wariant v2 nie ma stalej skali. Skala jest wyliczana z ramki odniesienia:
    `297x420`.
 4. Wyliczy jedną skalę i zastosuje ją do wszystkich ramek.
 5. Dopasuje wynik do A4/A3 z tolerancją **10 mm** na każdym boku.
-6. Rysunek zostanie przeskalowany przez `PRINT MAXIMIZE`.
+6. Ustawi stronę PDF o powiększonym rozmiarze i użyje tego samego mechanizmu
+   wydruku co `Main`.
+
+Sposób zapisu do PDF jest identyczny jak w `Main`. Makro nie dodaje
+`PRINT SCALE` ani osobnej logiki drukowania; różni się tylko rozmiar strony
+i tolerancja.
 
 Jeśli nie zaznaczysz ramki albo zaznaczysz więcej niż jedną, makro poprosi
 o poprawienie zaznaczenia.

@@ -137,6 +137,8 @@ End Sub
 
 ' To samo co Main, ale skale wyznacza uzytkownik: zaznacza ramke odniesienia
 ' i podaje jej docelowy rozmiar. Tolerancja dopasowania wynosi 10 mm.
+' Sciezka drukowania jest identyczna jak w Main: ten sam fence, SendPageSetup
+' i ExecutePdf. Main2 zmienia tylko m_scaleFactor i tolerancje.
 Public Sub Main2()
     If Not ConfigureV2() Then Exit Sub
     m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL

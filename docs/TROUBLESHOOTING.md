@@ -195,7 +195,8 @@ Jeśli rozmiar jest inny:
 - uruchom `Preview2` i sprawdź, czy pozycje mają dopisek `[x...]` z
   wyliczoną skalą;
 - sprawdź, czy uruchamiasz `Main2`, a nie `Main`;
-- pamiętaj, że rysunek jest skalowany przez `PRINT MAXIMIZE`.
+- pamiętaj, że sposób zapisu PDF jest taki sam jak w `Main`; różni się tylko
+  rozmiar strony i tolerancja.
 
 Jeśli ramka odniesienia ma inne proporcje niż rozmiar docelowy, makro uśrednia
 skalę szerokości i wysokości. Dla standardowych A4/A3 proporcje są takie same,

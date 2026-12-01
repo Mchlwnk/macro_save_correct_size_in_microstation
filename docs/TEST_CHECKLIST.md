@@ -74,7 +74,8 @@ na produkcyjnych rysunkach.
 - [ ] Uruchom `PrintCorrectSize.Main2` z tą samą ramką odniesienia.
 - [ ] PDF ma stronę odpowiadającą wyliczonej skali.
 - [ ] Dla ramki A4 `210 × 297` i celu A3 strona powinna wyjść jako A3.
-- [ ] Rysunek jest powiększony i wypełnia stronę.
+- [ ] Sposób zapisu PDF jest taki sam jak w `Main`; różni się tylko rozmiar
+      strony i tolerancja.
 - [ ] Nazwa pliku zawiera rozmiar po powiększeniu, np. `01_Model_A3.pdf`.
 - [ ] Tolerancja dopasowania do A4/A3 w tym wariancie wynosi 10 mm.
 - [ ] Zaznaczenie zera ramek lub kilku ramek pokazuje komunikat.

@@ -183,8 +183,14 @@ Przebieg:
 4. Na podstawie obu rozmiarów wyliczy jedną skalę i zastosuje ją do
    wszystkich ramek.
 5. Dopasuje wynik do A4/A3 z tolerancją **10 mm** na każdym boku.
-6. Ustawi stronę PDF i wydrukuje przez `PRINT MAXIMIZE`.
+6. Ustawi stronę PDF o powiększonym rozmiarze i uruchomi ten sam mechanizm
+   wydruku co `Main`.
 7. Zapisze plik z powiększonym rozmiarem w nazwie.
+
+Sposób zapisu do PDF jest **identyczny jak w `Main`**. Makro nie dodaje
+`PRINT SCALE` ani osobnej logiki drukowania. Wspólne są fence, `SendPageSetup`
+i `ExecutePdf`; w wariancie 2 różni się tylko rozmiar strony i tolerancja
+dopasowania.
 
 Jeśli nie zaznaczysz ramki albo zaznaczysz więcej niż jedną, makro poprosi
 o poprawienie zaznaczenia.
