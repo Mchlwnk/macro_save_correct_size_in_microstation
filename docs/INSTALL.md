@@ -12,11 +12,12 @@ w `MS_PLTCFG_PATH`, zapyta, czy kontynuować.
 
 ## 1. Przygotuj pliki
 
-Pobierz z repozytorium:
+Pobierz z [najnowszego wydania](https://github.com/Mchlwnk/macro_save_correct_size_in_microstation/releases/latest)
+albo z repozytorium:
 
 ```text
-src/PrintCorrectSize.bas
-docs/pdf_map.pltcfg
+PrintCorrectSize.bas
+pdf_map.pltcfg
 ```
 
 Zapisz `.bas` w łatwym do znalezienia miejscu, np. na pulpicie. Nie zmieniaj

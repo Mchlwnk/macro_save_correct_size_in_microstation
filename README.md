@@ -14,11 +14,13 @@ makro nie przeskakuje do modelu głównego. W jednym modelu może być wiele
 ramek na levelu, którego nazwa zawiera `RAMKA` — na przykład `M_RAMKA` albo
 ` _RAMKA`. Każda niezależna ramka dostaje osobny PDF.
 
-> **Status:** to jest wersja źródłowa do testów na prawdziwych rysunkach.
-> Najpierw sprawdź ją na kopii pliku DGN. Repozytorium celowo zawiera źródło
-> `.bas`, a nie gotowy plik `.mvba`, żeby kod był czytelny i możliwy do
-> sprawdzenia. Po udanym teście można zapisać projekt jako `.mvba` i dołączyć
-> go do wydania (Releases), żeby inni nie musieli importować modułu ręcznie.
+> **Wersja:** 2.6.0 (2026-12-01).
+> Najnowsze wydanie: [GitHub Releases](https://github.com/Mchlwnk/macro_save_correct_size_in_microstation/releases/latest).
+>
+> To wersja źródłowa. Najpierw sprawdź ją na kopii pliku DGN. Repozytorium
+> celowo zawiera źródło `.bas`, a nie gotowy plik `.mvba`, żeby kod był
+> czytelny i możliwy do sprawdzenia. W wydaniu znajdziesz też gotowy
+> `pdf_map.pltcfg`.
 
 ## Co robi makro
 
@@ -65,8 +67,10 @@ ramek na levelu, którego nazwa zawiera `RAMKA` — na przykład `M_RAMKA` albo
 
 ## Instalacja
 
-1. Pobierz [`src/PrintCorrectSize.bas`](src/PrintCorrectSize.bas) oraz
-   [`docs/pdf_map.pltcfg`](docs/pdf_map.pltcfg).
+1. Pobierz z [najnowszego wydania](https://github.com/Mchlwnk/macro_save_correct_size_in_microstation/releases/latest)
+   plik `PrintCorrectSize.bas` oraz `pdf_map.pltcfg` (albo cały ZIP).
+   W repozytorium są też [`src/PrintCorrectSize.bas`](src/PrintCorrectSize.bas)
+   i [`docs/pdf_map.pltcfg`](docs/pdf_map.pltcfg).
 2. Skopiuj `pdf_map.pltcfg` do folderu z `MS_PLTCFG_PATH`, np.:
    `...\Workspace\Standards\pltcfg`. Nazwa pliku musi pozostać
    `pdf_map.pltcfg`. Jeśli folder nie istnieje, utwórz go.
@@ -442,6 +446,14 @@ Dlatego w podglądzie i logu zobaczysz np. `ZAMKNIETY ELEMENT`, `POMINIETY`
 albo `BLAD`, a nie `ZAMKNIĘTY`, `POMINIĘTY`, `BŁĄD`. Dokumentacja używa
 pełnej polszczyzny.
 
+## Wydania
+
+- [Najnowsze wydanie](https://github.com/Mchlwnk/macro_save_correct_size_in_microstation/releases/latest)
+- [Historia zmian](CHANGELOG.md)
+
+Wydanie zawiera źródło `PrintCorrectSize.bas`, sterownik `pdf_map.pltcfg`,
+dokumentację oraz paczkę ZIP do pobrania.
+
 ## Struktura repozytorium
 
 ```text
@@ -451,6 +463,7 @@ docs/INSTALL.md               pełna instrukcja instalacji
 docs/TEST_CHECKLIST.md        lista kontrolna testów na rysunkach
 docs/TROUBLESHOOTING.md       typowe problemy i rozwiązania
 docs/PDF_LINEWEIGHTS.md       grubość linii i tekstu w PDF
+CHANGELOG.md                  historia zmian
 README.md                     ten plik
 LICENSE                       licencja MIT
 ```
