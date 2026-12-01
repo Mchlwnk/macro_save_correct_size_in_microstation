@@ -65,15 +65,19 @@ na produkcyjnych rysunkach.
 
 ## Wariant 2 (v2)
 
+- [ ] W aktywnym modelu zaznacz jedną ramkę odniesienia na levelu `RAMKA`.
 - [ ] Uruchom `PrintCorrectSize.Preview2`.
-- [ ] Rozmiary w podglądzie są pomnożone przez 420/297 i mają dopisek
-      `[x1.414]`.
-- [ ] Uruchom `PrintCorrectSize.Main2`.
-- [ ] PDF ma stronę odpowiadającą rozmiarowi po pomnożeniu przez 420/297.
-- [ ] Dla ramki A4 `210 × 297` strona powinna wyjść jako A3 `297 × 420`.
+- [ ] Makro odczyta ramkę i zapyta o docelowy rozmiar.
+- [ ] Podaj np. `A3` albo `297x420`.
+- [ ] Rozmiary w podglądzie mają dopisek `[x...]` z wyliczoną skalą.
+- [ ] Skala jest wyliczona z ramki odniesienia, a nie wpisana na stałe.
+- [ ] Uruchom `PrintCorrectSize.Main2` z tą samą ramką odniesienia.
+- [ ] PDF ma stronę odpowiadającą wyliczonej skali.
+- [ ] Dla ramki A4 `210 × 297` i celu A3 strona powinna wyjść jako A3.
 - [ ] Rysunek jest powiększony i wypełnia stronę.
 - [ ] Nazwa pliku zawiera rozmiar po powiększeniu, np. `01_Model_A3.pdf`.
 - [ ] Tolerancja dopasowania do A4/A3 w tym wariancie wynosi 10 mm.
+- [ ] Zaznaczenie zera ramek lub kilku ramek pokazuje komunikat.
 
 ## Weryfikacja PDF
 

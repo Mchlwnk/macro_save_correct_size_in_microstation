@@ -230,9 +230,18 @@ vba run [PrintCorrectSize]PrintCorrectSize.MainAll
 
 ### Wariant 2 (v2)
 
-Wariant v2 mnoży zmierzony rozmiar ramki przez **420/297 ≈ 1.414** i dopiero
-potem dopasowuje go do A4/A3. Tolerancja dopasowania wynosi **10 mm** na każdym
-boku. Rysunek jest skalowany przez `PRINT MAXIMIZE`.
+Wariant v2 nie ma stalej skali. Skala jest wyliczana z ramki odniesienia:
+
+1. W aktywnym modelu zaznacz **jedną ramkę odniesienia** na levelu `RAMKA`.
+2. Uruchom `Preview2` albo `Main2`.
+3. Makro odczyta rozmiar ramki i zapyta o docelowy rozmiar, np. `A3` albo
+   `297x420`.
+4. Wyliczy jedną skalę i zastosuje ją do wszystkich ramek.
+5. Dopasuje wynik do A4/A3 z tolerancją **10 mm** na każdym boku.
+6. Rysunek zostanie przeskalowany przez `PRINT MAXIMIZE`.
+
+Jeśli nie zaznaczysz ramki albo zaznaczysz więcej niż jedną, makro poprosi
+o poprawienie zaznaczenia.
 
 Podgląd:
 
@@ -252,8 +261,8 @@ Wszystkie modele:
 vba run [PrintCorrectSize]PrintCorrectSize.MainAll2
 ```
 
-W podglądzie pozycje v2 mają dopisek `[x1.414]`, a nazwa pliku zawiera już
-powiększony rozmiar, np. `01_Model_A3.pdf`.
+W podglądzie pozycje v2 mają dopisek `[x...]` z wyliczoną skalą, a nazwa pliku
+zawiera już powiększony rozmiar, np. `01_Model_A3.pdf`.
 
 Możesz też uruchomić te makra z okna **Utilities > Macros**.
 
@@ -299,8 +308,8 @@ logiki — nie zastępuje testu wydruku.
 10. Powtórz test dla innego modelu. PDF-y nie powinny się nadpisywać, bo nazwa
     zawiera model, rozmiar i numer ramki.
 11. Opcjonalnie powtórz test z `Preview2` i `Main2`, żeby sprawdzić wariant 2.
-    Rozmiary powinny być pomnożone przez 420/297, a nazwy plików zawierać
-    powiększony rozmiar.
+    Zaznacz jedną ramkę odniesienia, podaj jej docelowy rozmiar i sprawdź, czy
+    skala została wyliczona oraz czy nazwy plików zawierają powiększony rozmiar.
 
 Jeśli po imporcie pojawia się błąd kompilacji, usuń z projektu **oba** moduły
 (`PrintCorrectSize` i `PrintCorrectSize1`), zaimportuj najnowszy

@@ -12,8 +12,8 @@ Attribute VB_Name = "PrintCorrectSize"
 ' Kazda niezalezna zamknieta ramka (albo komorka) na levelu, ktorego nazwa
 ' zawiera BORDER_LEVEL_HINTS, daje osobny PDF. Kolejnosc: od gory do dolu,
 ' potem od lewej do prawej. Nazwa pliku: <numer>_<model>_<rozmiar>.pdf.
-' Main2/Preview2 mnoza wykryty rozmiar strony przez 420/297 (~1.414)
-' przed dopasowaniem.
+' Main2/Preview2 wyznaczaja skale z zaznaczonej ramki odniesienia i jej
+' docelowego rozmiaru, a potem stosuja te skale do pozostalych ramek.
 '
 ' Gdy model nie ma ramek, rozmiar strony jest wykrywany w tej kolejnosci:
 '   1. definicja arkusza w sheet modelu (Model Properties > Sheet > Size)
@@ -39,7 +39,7 @@ Option Explicit
 ' Ustawienia do edycji przez uzytkownika
 '------------------------------------------------------------------------------
 
-Private Const MACRO_VERSION As String = "2.5 (2026-11-29)"
+Private Const MACRO_VERSION As String = "2.6 (2026-12-01)"
 
 ' Sterownik wydruku. pdf_map.pltcfg to sterownik Bentley PDF z mapami
 ' grubosci linii zgodnymi z printer.plt. Tylko Bentley PDF daje prawdziwy
@@ -81,9 +81,8 @@ Private Const PRINT_ONLY_ACTIVE_MODEL As Boolean = True
 Private Const STANDARD_SIZES_TO_SNAP As String = "A4,A3"
 Private Const STANDARD_SIZE_TOLERANCE_MM As Double = 5#
 
-' Wariant Main2/Preview2: przeskalowanie 420/297 (~1.414) i luzniejsza
-' tolerancja dopasowania do A4/A3.
-Private Const MAIN2_SCALE_FACTOR As Double = 420# / 297#
+' Wariant Main2/Preview2: skala jest wyliczana z ramki odniesienia,
+' a tolerancja dopasowania do A4/A3 wynosi 10 mm.
 Private Const MAIN2_TOLERANCE_MM As Double = 10#
 
 ' Rozsadne granice wykrytej strony (milimetry).
@@ -136,11 +135,10 @@ Public Sub Main()
     PrintCorrectSize
 End Sub
 
-' To samo co Main, ale mnozy wykryty rozmiar ramki przez 420/297
-' (~1.414) przed dopasowaniem do A4/A3. Tolerancja dopasowania wynosi 10 mm.
+' To samo co Main, ale skale wyznacza uzytkownik: zaznacza ramke odniesienia
+' i podaje jej docelowy rozmiar. Tolerancja dopasowania wynosi 10 mm.
 Public Sub Main2()
-    m_scaleFactor = MAIN2_SCALE_FACTOR
-    m_snapToleranceMM = MAIN2_TOLERANCE_MM
+    If Not ConfigureV2() Then Exit Sub
     m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL
     PrintCorrectSizeInternal
 End Sub
@@ -151,10 +149,9 @@ Public Sub MainAll()
     PrintAllModels
 End Sub
 
-' To samo co MainAll, ale z rozmiarem ramki pomnozonym przez 420/297.
+' To samo co MainAll, ale skale wyznacza ramka odniesienia i jej rozmiar docelowy.
 Public Sub MainAll2()
-    m_scaleFactor = MAIN2_SCALE_FACTOR
-    m_snapToleranceMM = MAIN2_TOLERANCE_MM
+    If Not ConfigureV2() Then Exit Sub
     m_printAllModels = True
     PrintCorrectSizeInternal
 End Sub
@@ -164,13 +161,214 @@ Public Sub Preview()
     PreviewCorrectSize
 End Sub
 
-' Podglad wariantu 2. Rozmiary sa pokazane po pomnozeniu przez 420/297.
+' Podglad wariantu 2. Skala jest wyznaczana z ramki odniesienia i celu.
 Public Sub Preview2()
-    m_scaleFactor = MAIN2_SCALE_FACTOR
-    m_snapToleranceMM = MAIN2_TOLERANCE_MM
+    If Not ConfigureV2() Then Exit Sub
     m_printAllModels = Not PRINT_ONLY_ACTIVE_MODEL
     PreviewCorrectSizeInternal
 End Sub
+
+' Wariant 2: uzytkownik zaznacza jedna ramke odniesienia i podaje jej
+' docelowy rozmiar. Na tej podstawie wyliczana jest jedna skala dla wszystkich
+' ramek. Tolerancja dopasowania do A4/A3 wynosi 10 mm.
+Private Function ConfigureV2() As Boolean
+    Dim m As ModelReference
+    Dim b As BBox
+    Dim selected As Long
+    Dim refW As Double
+    Dim refH As Double
+    Dim targetW As Double
+    Dim targetH As Double
+    Dim scaleW As Double
+    Dim scaleH As Double
+    Dim factor As Double
+
+    ConfigureV2 = False
+
+    If Not Application.HasActiveDesignFile Then
+        MsgBox "Najpierw otworz plik DGN.", vbExclamation, "PrintCorrectSize"
+        Exit Function
+    End If
+
+    Set m = ActiveModelReference
+    selected = SelectedFrameBox(m, b)
+
+    If selected = 0 Then
+        MsgBox "W wariancie 2 zaznacz jedna ramke odniesienia na levelu RAMKA " & _
+               "i uruchom makro ponownie." & vbCrLf & vbCrLf & _
+               "Zaznaczenie musi byc w aktywnym modelu.", _
+               vbExclamation, "PrintCorrectSize - wariant 2"
+        Exit Function
+    End If
+
+    If selected > 1 Then
+        MsgBox "Zaznacz tylko jedna ramke odniesienia. " & _
+               "Aktualnie zaznaczonych jest: " & selected & ".", _
+               vbExclamation, "PrintCorrectSize - wariant 2"
+        Exit Function
+    End If
+
+    BBoxSizeMM m, b, refW, refH
+    If refW <= 0# Or refH <= 0# Then
+        MsgBox "Nie mozna odczytac rozmiaru zaznaczonej ramki.", _
+               vbExclamation, "PrintCorrectSize - wariant 2"
+        Exit Function
+    End If
+
+    If Not AskTargetSize(refW, refH, targetW, targetH) Then Exit Function
+
+    scaleW = targetW / refW
+    scaleH = targetH / refH
+    factor = (scaleW + scaleH) / 2#
+
+    If factor <= 0# Then
+        MsgBox "Nie mozna wyliczyc skali dla podanego rozmiaru.", _
+               vbExclamation, "PrintCorrectSize - wariant 2"
+        Exit Function
+    End If
+
+    If MsgBox("Ramka odniesienia: " & Format$(refW, "0.0") & " x " & _
+              Format$(refH, "0.0") & " mm" & vbCrLf & _
+              "Rozmiar docelowy: " & Format$(targetW, "0.0") & " x " & _
+              Format$(targetH, "0.0") & " mm" & vbCrLf & _
+              "Wyliczona skala: " & Format$(factor, "0.0000") & "x" & _
+              vbCrLf & vbCrLf & "Kontynuowac?", _
+              vbOKCancel + vbQuestion, "PrintCorrectSize - wariant 2") <> vbOK Then
+        Exit Function
+    End If
+
+    m_scaleFactor = factor
+    m_snapToleranceMM = MAIN2_TOLERANCE_MM
+    ConfigureV2 = True
+End Function
+
+Private Function AskTargetSize(ByVal refW As Double, ByVal refH As Double, _
+                               ByRef targetW As Double, ByRef targetH As Double) As Boolean
+    Dim answer As String
+
+    AskTargetSize = False
+    answer = InputBox("Zaznaczona ramka ma " & Format$(refW, "0.0") & " x " & _
+                      Format$(refH, "0.0") & " mm." & vbCrLf & vbCrLf & _
+                      "Podaj docelowy rozmiar tej ramki:" & vbCrLf & _
+                      "A4, A3, A2, A1, A0, B1... albo wymiar, np. 297x420", _
+                      "PrintCorrectSize - wariant 2", "A3")
+    If Len(Trim$(answer)) = 0 Then Exit Function
+
+    If ParseTargetSize(answer, refW, refH, targetW, targetH) Then
+        AskTargetSize = True
+    Else
+        MsgBox "Nie rozpoznano rozmiaru: " & answer & vbCrLf & vbCrLf & _
+               "Podaj nazwe standardu (A4, A3, ...) albo wymiar w mm, " & _
+               "np. 297x420.", vbExclamation, "PrintCorrectSize - wariant 2"
+    End If
+End Function
+
+Private Function ParseTargetSize(ByVal text As String, ByVal refW As Double, ByVal refH As Double, _
+                                 ByRef targetW As Double, ByRef targetH As Double) As Boolean
+    Dim s As String
+    Dim parts() As String
+    Dim stdW As Double
+    Dim stdH As Double
+    Dim tmp As Double
+
+    ParseTargetSize = False
+    targetW = 0#
+    targetH = 0#
+
+    s = UCase$(Trim$(text))
+    s = Replace(s, " ", "")
+    s = Replace(s, "MM", "")
+
+    If PaperDimensions(s, stdW, stdH) Then
+        ' Dopasuj orientacje standardu do orientacji ramki odniesienia.
+        If (refW > refH And stdW < stdH) Or (refW <= refH And stdW > stdH) Then
+            tmp = stdW
+            stdW = stdH
+            stdH = tmp
+        End If
+        targetW = stdW
+        targetH = stdH
+        ParseTargetSize = True
+        Exit Function
+    End If
+
+    s = LCase$(Replace(s, "*", "x"))
+    parts = Split(s, "x")
+    If UBound(parts) = 1 Then
+        If IsNumeric(parts(0)) And IsNumeric(parts(1)) Then
+            targetW = CDbl(parts(0))
+            targetH = CDbl(parts(1))
+            If targetW > 0# And targetH > 0# Then ParseTargetSize = True
+        End If
+    End If
+End Function
+
+Private Function SelectedFrameBox(ByVal m As ModelReference, ByRef b As BBox) As Long
+    Dim ee As ElementEnumerator
+    Dim el As Element
+    Dim r As Range3d
+    Dim levelName As String
+    Dim isFrame As Boolean
+    Dim count As Long
+
+    BBoxInit b
+    count = 0
+
+    On Error Resume Next
+    Set ee = m.GetSelectedElements
+    If ee Is Nothing Then
+        SelectedFrameBox = 0
+        Exit Function
+    End If
+
+    Do While ee.MoveNext
+        Err.Clear
+        Set el = ee.Current
+        If Err.Number = 0 Then
+            If el.IsGraphical Then
+                levelName = ""
+                levelName = el.Level.Name
+                If Err.Number = 0 Then
+                    If MatchesAny(levelName, BORDER_LEVEL_HINTS) Then
+                        isFrame = False
+                        isFrame = el.IsClosedElement
+                        If Err.Number <> 0 Then
+                            Err.Clear
+                            isFrame = False
+                        End If
+                        If Not isFrame Then
+                            isFrame = el.IsCellElement
+                            If Err.Number <> 0 Then
+                                Err.Clear
+                                isFrame = False
+                            End If
+                        End If
+                        If Not isFrame Then
+                            isFrame = el.IsSharedCellElement
+                            If Err.Number <> 0 Then
+                                Err.Clear
+                                isFrame = False
+                            End If
+                        End If
+
+                        If isFrame Then
+                            r = el.Range
+                            If Err.Number = 0 Then
+                                count = count + 1
+                                BBoxAdd b, r
+                            End If
+                        End If
+                    End If
+                End If
+            End If
+        End If
+        Err.Clear
+    Loop
+    On Error GoTo 0
+    Err.Clear
+
+    SelectedFrameBox = count
+End Function
 
 ' Testuje logike rozmiarow i nazw plikow bez drukowania i bez DGN.
 ' Uruchom: vba run [PrintCorrectSize]PrintCorrectSize.SelfTest

@@ -182,16 +182,24 @@ interpretację dającą sensowny rozmiar strony. Jeśli nadal widzisz `POMINIETY
 
 ## Wariant 2 (v2) ma zły rozmiar
 
-`Main2` mnoży wykryty rozmiar przez **420/297 ≈ 1.414** przed dopasowaniem do
-A4/A3. Tolerancja dopasowania w tym wariancie wynosi **10 mm** na każdym boku.
-Np. ramka A4 `210 × 297` daje po pomnożeniu `297 × 420`, czyli A3.
+`Main2` wylicza skalę z jednej zaznaczonej ramki odniesienia i podanego dla
+niej rozmiaru docelowego. Tolerancja dopasowania do A4/A3 wynosi **10 mm** na
+każdym boku.
 
 Jeśli rozmiar jest inny:
 
-- uruchom `Preview2` i sprawdź, czy pozycje mają dopisek `[x1.414]`;
+- sprawdź, czy w aktywnym modelu zaznaczona jest **dokładnie jedna** ramka
+  odniesienia na levelu `RAMKA`;
+- sprawdź, czy podany rozmiar docelowy jest poprawny, np. `A3` albo
+  `297x420`;
+- uruchom `Preview2` i sprawdź, czy pozycje mają dopisek `[x...]` z
+  wyliczoną skalą;
 - sprawdź, czy uruchamiasz `Main2`, a nie `Main`;
-- pamiętaj, że strona jest większa o 420/297, a rysunek jest skalowany przez
-  `PRINT MAXIMIZE`.
+- pamiętaj, że rysunek jest skalowany przez `PRINT MAXIMIZE`.
+
+Jeśli ramka odniesienia ma inne proporcje niż rozmiar docelowy, makro uśrednia
+skalę szerokości i wysokości. Dla standardowych A4/A3 proporcje są takie same,
+więc wynik jest dokładny.
 
 ## Zły rozmiar strony
 

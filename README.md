@@ -171,32 +171,34 @@ Pełna instrukcja, w tym alternatywne ścieżki i uruchamianie przez key-in:
 
 ## Wariant 2 (v2)
 
-Makro ma wariant `Main2`, który działa jak `Main`, ale najpierw mnoży
-zmierzony rozmiar ramki przez **420/297 ≈ 1.414**, a dopiero potem dopasowuje
-go do A4/A3. Tolerancja dopasowania w tym wariancie wynosi **10 mm** na każdym
-boku. Zwykły `Main` nadal używa 5 mm.
+Wariant 2 nie ma stalej skali. Skala jest wyliczana z **ramki odniesienia**,
+więc może być inna w każdym projekcie.
 
-Ponieważ drukowanie używa `PRINT MAXIMIZE`, rysunek jest skalowany do
-powiększonej strony.
+Przebieg:
 
-Kroki `Main2`:
+1. W aktywnym modelu zaznacz **jedną ramkę odniesienia** na levelu `RAMKA`.
+2. Uruchom `Main2` albo `Preview2`.
+3. Makro odczyta jej rzeczywisty rozmiar w mm i zapyta o docelowy rozmiar,
+   np. `A3` albo `297x420`.
+4. Na podstawie obu rozmiarów wyliczy jedną skalę i zastosuje ją do
+   wszystkich ramek.
+5. Dopasuje wynik do A4/A3 z tolerancją **10 mm** na każdym boku.
+6. Ustawi stronę PDF i wydrukuje przez `PRINT MAXIMIZE`.
+7. Zapisze plik z powiększonym rozmiarem w nazwie.
 
-1. Wykrywa ramkę i jej rzeczywisty rozmiar w mm.
-2. Mnoży szerokość i wysokość przez 420/297.
-3. Dopiero powiększony wymiar porównuje z A4/A3 z tolerancją 10 mm.
-4. Ustawia powiększoną stronę PDF i drukuje ramkę przez `PRINT MAXIMIZE`.
-5. Zapisuje plik z powiększonym rozmiarem w nazwie, np.
-   `01_Model_A3.pdf` albo `02_Model_420x594.pdf`.
+Jeśli nie zaznaczysz ramki albo zaznaczysz więcej niż jedną, makro poprosi
+o poprawienie zaznaczenia.
 
-Przykład: ramka A4 `210 × 297` po pomnożeniu przez 420/297 daje
-`297 × 420`, czyli A3.
+Przykład: ramka A4 `210 × 297` i cel `A3` dają skalę około `1.414`, ale nie
+jest to wartość wpisana na stałe. W innym projekcie makro wyliczy ją z
+rzeczywistych wymiarów ramki.
 
 ```text
 vba run [PrintCorrectSize]PrintCorrectSize.Preview2
 vba run [PrintCorrectSize]PrintCorrectSize.Main2
 ```
 
-Wszystkie modele w wariancie 2:
+Wszystkie modele z tą samą skalą:
 
 ```text
 vba run [PrintCorrectSize]PrintCorrectSize.MainAll2
@@ -204,8 +206,10 @@ vba run [PrintCorrectSize]PrintCorrectSize.MainAll2
 
 Dla modułu `PrintCorrectSize1` użyj odpowiednio
 `[PrintCorrectSize]PrintCorrectSize1.Main2` itd. W podglądzie pozycje v2 mają
-dopisek `[x1.414]`, a nazwa pliku zawiera już powiększony rozmiar, np.
-`01_Model_A3.pdf` albo `02_Model_420x594.pdf`.
+dopisek `[x...]` z wyliczoną skalą, a nazwa pliku zawiera już powiększony
+rozmiar, np. `01_Model_A3.pdf` albo `02_Model_420x594.pdf`.
+
+Zwykły `Main` nadal używa tolerancji 5 mm.
 
 ## Jak wykrywany jest rozmiar strony
 
@@ -292,9 +296,10 @@ Wszystkie ustawienia to stałe na początku `PrintCorrectSize.bas`:
   rozdzielona na osobne PDF-y — wtedy makro robi jedną stronę na model.
 - Każdy PDF ma nazwę `<numer>_<model>_<rozmiar>.pdf`, np.
   `01_Model_A3.pdf` albo `02_Model_297x550.pdf`.
-- `Main2`/`Preview2` mnożą wykryty rozmiar przez 420/297 ≈ 1.414 przed
-  dopasowaniem do A4/A3. Tolerancja w tym wariancie wynosi 10 mm. Nazwa pliku
-  zawiera już powiększony rozmiar.
+- `Main2`/`Preview2` wyliczają skalę z zaznaczonej ramki odniesienia i jej
+  docelowego rozmiaru, a potem stosują ją do wszystkich ramek. Tolerancja
+  dopasowania do A4/A3 w tym wariancie wynosi 10 mm. Nazwa pliku zawiera już
+  powiększony rozmiar.
 - A4 i A3 są zaokrąglane do dokładnych wymiarów ISO, jeśli zmierzona ramka
   odbiega o maksymalnie 5 mm na każdym boku (`Main`), a w wariancie 2 o
   maksymalnie 10 mm. Inne rozmiary, w tym A0–A2 i B, zachowują rzeczywisty
